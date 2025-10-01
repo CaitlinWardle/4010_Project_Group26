@@ -21,7 +21,7 @@ This project implements a **custom reinforcement learning environment** inspired
 - **Rami Golea** - Maze Layout & Map System
 - **Tyler Rubino** - Enemy Pirates
 - **Amna Shahbaz** - Agent Movement & Controls
-- **Muskaan Raheja* - Tools & Treasures
+- **Muskaan Raheja** - Tools & Treasures
 
 ## Project Timeline
 - **Sept. 28** – Submit proposal  

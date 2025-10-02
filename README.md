@@ -17,7 +17,7 @@ This project implements a **custom reinforcement learning environment** inspired
 - **Reward System**: Balances exploration, risk, and survival.
 
 ## Team Members
-- **Caitlin Wardle** - Hazards (Traps)
+- **Caitlin Wardle** - Hazards (Traps) / Documentation 
 - **Rami Golea** - Maze Layout & Map System
 - **Tyler Rubino** - Enemy Pirates
 - **Amna Shahbaz** - Agent Movement & Controls

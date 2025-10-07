@@ -97,7 +97,7 @@ class MazeLayout(gym.Env):
     
     def reset(self, seed=None):
         super().reset(seed=seed)
-        self.agent_pos = tuple(self.start_pos)
+        self.agent_pos = self.start_pos.copy()
         observation = self._get_obs()
         info = self._get_info()
         

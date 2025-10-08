@@ -3,6 +3,8 @@ from gymnasium import spaces
 import numpy as np
 import pygame
 import csv
+from hazards import BatteringRamTrap, SawTrap
+
 
 class MazeLayout(gym.Env):
     def __init__(self, csv_path, render_game=False):
@@ -86,6 +88,11 @@ class MazeLayout(gym.Env):
         # draw agent
         pygame.draw.circle(self.window, (179, 43, 16), (int(self.agent_pos[0] * self.cell_size), int(self.agent_pos[1] * self.cell_size)), self.cell_size // 3)
 
+        # draw hazards
+        if hasattr(self, "hazards"):
+            for hz in self.hazards:
+                hz.render(self.window)
+        
         pygame.display.update()
         self.clock.tick(30)
 
@@ -123,10 +130,30 @@ class MazeLayout(gym.Env):
     
 
 if __name__ == "__main__":
-    env = MazeLayout("simpler_maze_layout.csv", render_game=True)
+    env = MazeLayout("maze_layout.csv", render_game=True)
     observation, info = env.reset()
 
     pygame.init()
+    env.hazards = [
+        BatteringRamTrap(
+            pivot=(5, 2),
+            cell_size=env.cell_size,
+            length=2.0,
+            speed=0.5,
+            variable_speed=True
+        ),
+        SawTrap(
+            pivot=(10, 3),
+            cell_size=env.cell_size,
+            sprite_path="traps/Saw Trap - Level 1.png",
+            num_frames=16,
+            frame_w=64,
+            frame_h=64,
+            speed=0.06,
+            scale=1.0
+        )
+    ]
+
     env.render()
 
     episode_over = False
@@ -152,5 +179,39 @@ if __name__ == "__main__":
             obs, reward, terminated, truncated, info = env.step(action)
             env.render()
             episode_over = terminated
+        
+        #update hazards
+        clock = pygame.time.Clock()
+        dt = clock.tick(30) / 1000.0
+        #add entities (pirates/agents)
+        entities = [env.agent_pos]
+        for hz in env.hazards:
+            hz.update(dt)
+            hz.render(env.window)
+            
+            for i, entity in enumerate(entities):
+                new_pos, hit, special = hz.checkpos_and_respond(entity, env.walls)
+                try:
+                    dmg=int(special)
+                    special=""
+                except:
+                    dmg=0
+
+                # update the actual agent position
+                entities[i] = new_pos
+                env.agent_pos = new_pos  
+
+                if hit and dmg > 0:
+                    #replace with entity damage function
+                    print(f"Player got hit! {dmg} damage")
+                
+                if hit and special!="":
+                    if special=="drunk":
+                        #replace with entity "inhebrated" function to effect movement
+                        print(f"Player drunk, movement inhibitted")
+                    if special=="slow":
+                        #replace with entity speed decrease (30 sec)
+                        print(f"Player stepped in glue! Slowed down")
+        env.render()
 
     env.close()

@@ -579,13 +579,13 @@ if __name__ == "__main__":
 
         if action is not None:
             obs, reward, terminated, truncated, info = env.step(action)
-            env.render()
             episode_over = terminated
         
-        #update hazards
+        # Always update hazards and pirates, regardless of player action
         clock = pygame.time.Clock()
         dt = clock.tick(30) / 1000.0
-        #add entities (pirates/agents)
+        
+        # Update hazards
         entities = [env.agent_pos]
         for hz in env.hazards:
             hz.update(dt)
@@ -619,31 +619,18 @@ if __name__ == "__main__":
         for pirate in env.pirates:
             pirate.update(dt, env.agent_pos, env.walls)
 
-            if pirate.can_attack(env.agent_pos):
+            # Only consider a hit if they're close enough AND overlapping
+            if pirate.can_attack(env.agent_pos) and pirate.check_collision_with_player(env.agent_pos):
+                # apply damage & step-based slow
                 env.health -= pirate.attack_damage
-                pirate.on_attack()
-
                 env.speed_penalty_duration = 30
-                print(f"Pirate collision! Health: {env.health:.2f}, Speed penalty for 30 steps")
+                pirate.on_attack()
+                print(f"Pirate hit! Health: {env.health:.2f}, Speed penalty for 30 steps")
 
-                # push player safely
+                # push player safely away from pirate to break overlap
                 env._push_player_away_from(pirate.pos, strength=0.5)
-
-                # also nudge the pirate away a bit to break the overlap lock
-                away = pirate.pos - env.agent_pos
-                n = float(np.linalg.norm(away)) + 1e-8
-                step = (away / n) * 0.3
-                # attempt x-only, y-only fallback like you do for the player
-                cand_list = [
-                    pirate.pos + step,
-                    pirate.pos + np.array([step[0], 0.0]),
-                    pirate.pos + np.array([0.0, step[1]]),
-                ]
-                for cand in cand_list:
-                    cell = (int(cand[0]), int(cand[1]))
-                    if cell not in env.walls and cell not in env.doors:
-                        pirate.pos = cand
-                        break
+        
+        # Always render the game
         env.render()
 
     env.close()

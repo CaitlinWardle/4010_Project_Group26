@@ -233,25 +233,21 @@ class Pirate:
             # Draw a more visible room boundary
             pygame.draw.rect(surface, (150, 150, 150), area_rect, 3)
         
-        # Draw detection radius (only when chasing)
-        if self.state == "chase":
-            detection_radius_pixels = int(self.detection_radius * self.cell_size)
-            detection_surface = pygame.Surface((detection_radius_pixels * 2, detection_radius_pixels * 2), pygame.SRCALPHA)
-            pygame.draw.circle(detection_surface, self.detection_color, 
-                             (detection_radius_pixels, detection_radius_pixels), detection_radius_pixels)
-            surface.blit(detection_surface, 
-                        (pixel_pos[0] - detection_radius_pixels, pixel_pos[1] - detection_radius_pixels))
-        
-        # Draw a simple eye to show direction
+       # Detection radius (draw once, under the body)
         if self.state == "chase":
             r_px = int(self.detection_radius * self.cell_size)
-            srf = pygame.Surface((r_px*2, r_px*2), pygame.SRCALPHA)
+            srf = pygame.Surface((r_px * 2, r_px * 2), pygame.SRCALPHA)
             pygame.draw.circle(srf, self.detection_color, (r_px, r_px), r_px)
-            surface.blit(srf, (pixel_pos[0]-r_px, pixel_pos[1]-r_px))
+            surface.blit(srf, (pixel_pos[0] - r_px, pixel_pos[1] - r_px))
 
-        pygame.draw.circle(surface, self.color, (int(pixel_pos[0]), int(pixel_pos[1])), int(self.radius * self.cell_size))
+        # Pirate body
+        pygame.draw.circle(
+            surface, self.color,
+            (int(pixel_pos[0]), int(pixel_pos[1])),
+            int(self.radius * self.cell_size)
+        )
 
-        # Simple eye using last_direction
+        # Eye (direction indicator) — no radius drawing here
         eye_offset = 3
         dir_vec = self.last_direction
         if np.linalg.norm(dir_vec) == 0:

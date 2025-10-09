@@ -4,6 +4,14 @@ import numpy as np
 import pygame
 import csv
 from hazards import BatteringRamTrap, SawTrap
+from items import (
+    Inventory,
+    TREASURE_STATS,
+    TOOL_STATS,
+    REWARD_TREASURE,
+    REWARD_TOOL,
+    REWARD_UNLOCK,
+)
 
 
 class MazeLayout(gym.Env):
@@ -57,20 +65,126 @@ class MazeLayout(gym.Env):
             3: np.array([0, -self.agent_speed]),
         }
 
+        # Items parsed from CSV:
+        #  Treasures: 'T', Potion: 'P', SpeedBooster: 'B', TrapDetector: 'D', Key: 'K', Doors: 'X'
+        self.treasures: dict[tuple[int, int], str] = {}
+        self.tools:     dict[tuple[int, int], str] = {}
+        self.keys:      dict[tuple[int, int], str] = {}
+        self.doors:     set[tuple[int, int]] = set()
+
+        for y, row in enumerate(self.grid):
+            for x, cell in enumerate(row):
+                if cell in TREASURE_STATS:  # 'T'
+                    self.treasures[(x, y)] = cell
+                elif cell in TOOL_STATS:    # 'P','B','D','K'
+                    if cell == "K":
+                        self.keys[(x, y)] = "K"
+                    else:
+                        self.tools[(x, y)] = cell
+                elif cell == "X":           # locked door
+                    self.doors.add((x, y))
+
+        self._treasures_orig = dict(self.treasures)
+        self._tools_orig = dict(self.tools)
+        self._keys_orig = dict(self.keys)
+        self._doors_orig = set(self.doors)
+
+        # Inventory 
+        self.inventory = Inventory()
+
+        # Minimal health so Potion has an effect
+        self.health = 3
+
+        # total reward counter (shown in HUD)
+        self.total_reward = 0.0
+
+        # load item sprites from /assets 
+        self.sprites = self._load_sprites()
+
+        print(f"[Items] treasures={len(self.treasures)} tools={len(self.tools)} keys={len(self.keys)} doors={len(self.doors)}")
+
+    # Load item sprites from /assets (treasure, potion, boost, detector, key)
+    def _load_sprites(self):
+
+        paths = {
+            "T": "assets/treasure.png",
+            "P": "assets/potion.png",
+            "B": "assets/boost.png",
+            "D_tool": "assets/detector.png",
+            "K": "assets/key.png",
+        }
+        sprites = {}
+        for k, p in paths.items():
+            try:
+                img = pygame.image.load(p).convert_alpha() 
+                scale_factor = 1.4  
+                new_size = (int(self.cell_size * scale_factor), int(self.cell_size * scale_factor))
+                sprites[k] = pygame.transform.scale(img, new_size)
+            except Exception as e:
+                print(f"[warn] sprite load failed for {p}: {e}")
+        return sprites
+
     def load_maze(self, path):
         with open(path, 'r') as f:
-            return np.array(list(csv.reader(f)))
+            reader = csv.reader(f)
+            rows = [[c.strip() for c in row] for row in reader]
+        return np.array(rows)
         
     def _get_obs(self):
-        return {"agent": self.agent_pos, "target": self.goal_pos}
+        return {"agent": self.agent_pos, "goal": self.goal_pos}
 
     def _get_info(self):
         return {
             "distance": np.linalg.norm(
                 self.agent_pos - self.goal_pos, ord=1
-            )
+            ),
+            "episode_total_reward": self.total_reward
         }
-    
+
+    # Pick up treasure/tool on current cell and return reward
+    def _pickup_if_present(self) -> float:
+        """Pick up treasure/tool on current cell; return shaped reward."""
+        cx, cy = int(self.agent_pos[0]), int(self.agent_pos[1])
+        r = 0.0
+
+        # Treasure
+        if (cx, cy) in self.treasures:
+            tchar = self.treasures.pop((cx, cy))
+            self.inventory.treasures.append(tchar)
+            r += REWARD_TREASURE
+
+        # Tool 
+        if (cx, cy) in self.tools:
+            uch = self.tools.pop((cx, cy))  # 'P','B','D'
+            self.inventory.tools[uch] = 1
+            r += REWARD_TOOL
+
+            if uch == "P":  # potion: heal 1 (cap 3)
+                self.health = min(self.health + TOOL_STATS["P"]["heal"], 3)
+            elif uch == "B":  # speed boost: track duration in active_buffs
+                self.inventory.active_buffs["speed_boost"] = TOOL_STATS["B"]["duration"]
+            elif uch == "D":  # detector buff timer
+                self.inventory.active_buffs["trap_detector"] = TOOL_STATS["D"]["duration"]
+
+        # Key 
+        if (cx, cy) in self.keys:
+            self.keys.pop((cx, cy))
+            self.inventory.tools["K"] = self.inventory.tools.get("K", 0) + 1
+            r += REWARD_TOOL  
+
+        return r
+
+    def _tick_buffs(self):
+        expired = []
+        for k, v in self.inventory.active_buffs.items():
+            nv = v - 1
+            if nv <= 0:
+                expired.append(k)
+            else:
+                self.inventory.active_buffs[k] = nv
+        for k in expired:
+            del self.inventory.active_buffs[k]
+
     def render(self):
         if not self.render_game:
             return
@@ -92,9 +206,59 @@ class MazeLayout(gym.Env):
         if hasattr(self, "hazards"):
             for hz in self.hazards:
                 hz.render(self.window)
+
+
+        # draw door
+        for (x, y) in self.doors:
+            pygame.draw.rect(
+                self.window, (100, 120, 170),
+                pygame.Rect(x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size)
+            )
+            pygame.draw.circle(
+                self.window, (35, 40, 60),
+                (int((x + 0.5) * self.cell_size), int((y + 0.55) * self.cell_size)),
+                self.cell_size // 10
+            )
+
+        # helper: blit sprite centered in a cell
+        def blit_centered(sprite, gx, gy):
+            sw, sh = sprite.get_width(), sprite.get_height()
+            ox = (self.cell_size - sw) // 2
+            oy = (self.cell_size - sh) // 2
+            self.window.blit(sprite, (gx * self.cell_size + ox, gy * self.cell_size + oy))
+
+        # draw treasures
+        for (x, y) in self.treasures.keys():
+            spr = self.sprites.get("T")
+            self.window.blit(spr, (x * self.cell_size, y * self.cell_size)) if spr is None else blit_centered(spr, x, y)
+
+        # draw tools (P,B,D)
+        for (x, y), ch in self.tools.items():
+            key = "D_tool" if ch == "D" else ch
+            spr = self.sprites.get(key)
+            self.window.blit(spr, (x * self.cell_size, y * self.cell_size)) if spr is None else blit_centered(spr, x, y)
+
+        # draw keys
+        for (x, y) in self.keys:
+            spr = self.sprites.get("K")
+            self.window.blit(spr, (x * self.cell_size, y * self.cell_size)) if spr is None else blit_centered(spr, x, y)
+
+
+        # HUD
+        font = pygame.font.SysFont("Arial", 16)
+        hud = (
+            f"HP:{self.health}  "
+            f"Treasures:{len(self.inventory.treasures)}  "
+            f"P:{self.inventory.tools['P']} B:{self.inventory.tools['B']} "
+            f"D:{self.inventory.tools['D']} K:{self.inventory.tools.get('K',0)}  "
+            f"Buffs:{','.join([f'{k}:{v}' for k,v in self.inventory.active_buffs.items()])}  "
+            f"Total:{self.total_reward:.0f}"
+        )
+        self.window.blit(font.render(hud, True, (255, 255, 255)), (10, 10))
         
         pygame.display.update()
         self.clock.tick(30)
+
 
     
     def close(self):
@@ -107,26 +271,52 @@ class MazeLayout(gym.Env):
         self.agent_pos = self.start_pos.copy()
         observation = self._get_obs()
         info = self._get_info()
+
+        self.treasures = dict(self._treasures_orig)
+        self.tools     = dict(self._tools_orig)
+        self.keys      = dict(self._keys_orig)
+        self.doors     = set(self._doors_orig)
+
+        # reset inventory and health
+        self.inventory = Inventory()
+        self.health = 3
+        self.total_reward = 0.0
         
         return observation, info
     
     def step(self, action):
-        new_pos = np.clip(self.agent_pos + self.action_to_direction[action], 0, max(self.width, self.height))
+        new_pos = self.agent_pos + self.action_to_direction[action]
+        new_pos[0] = np.clip(new_pos[0], 0.5, self.width  - 0.5)
+        new_pos[1] = np.clip(new_pos[1], 0.5, self.height - 0.5)
 
-        # collision detection
-        if (int(new_pos[0]), int(new_pos[1])) not in self.walls:
-            self.agent_pos = new_pos
+        reward = 0.0
 
+        target_cell = (int(new_pos[0]), int(new_pos[1]))
+        blocked = target_cell in self.walls
+
+        if not blocked:
+            if target_cell in self.doors:
+                if self.inventory.tools.get("K", 0) > 0:
+                    self.doors.remove(target_cell)
+                    self.agent_pos = new_pos
+                    reward += REWARD_UNLOCK
+                else:
+                    pass
+            else:
+                self.agent_pos = new_pos
+    
+        reward += self._pickup_if_present()
+        self._tick_buffs()
+
+        
         terminated = np.linalg.norm(self.agent_pos - self.goal_pos) < 0.5
-
         truncated = False
+        if terminated:
+            reward += 1  
 
-        reward = 1 if terminated else 0
+        self.total_reward += reward
 
-        observation = self._get_obs()
-        info = self._get_info()
-
-        return observation, reward, terminated, truncated, info
+        return self._get_obs(), reward, terminated, truncated, self._get_info()
     
 
 if __name__ == "__main__":
@@ -215,3 +405,4 @@ if __name__ == "__main__":
         env.render()
 
     env.close()
+

@@ -2,6 +2,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 import pygame
+import random
 import csv
 from hazards import BatteringRamTrap, SawTrap
 from pirates import Pirate, detect_room_boundaries
@@ -285,6 +286,11 @@ class MazeLayout(gym.Env):
     
     def reset(self, seed=None):
         super().reset(seed=seed)
+
+        if seed is not None:
+            random.seed(seed)
+            np.random.seed(seed)
+
         self.agent_pos = self.start_pos.copy()
         observation = self._get_obs()
         info = self._get_info()
@@ -299,6 +305,20 @@ class MazeLayout(gym.Env):
         self.health = 3
         self.total_reward = 0.0
         self.speed_penalty_duration = 0
+
+        # fresh pirates every reset
+        self.pirates = []
+        self.add_pirates_in_defined_rooms(
+            num_pirates=5,
+            detection_radius=2.5,
+            move_speed=0.10,
+            chase_speed=0.20,
+            patrol_radius=1.5
+        )
+        
+        # ensure pirates reflect current overlay setting
+        for p in self.pirates:
+            p.show_patrol_area = self.show_patrol_areas
         
         return observation, info
     
@@ -510,38 +530,6 @@ class MazeLayout(gym.Env):
 
         print(f"[rooms] Spawned {pirates_added} pirates in random rooms.")
         return pirates_added
-
-    def reset(self, seed=None):
-        super().reset(seed=seed)
-        if seed is not None:
-            import random
-            random.seed(seed)
-
-        self.agent_pos = self.start_pos.copy()
-        observation = self._get_obs()
-        info = self._get_info()
-
-        self.treasures = dict(self._treasures_orig)
-        self.tools     = dict(self._tools_orig)
-        self.keys      = dict(self._keys_orig)
-        self.doors     = set(self._doors_orig)
-
-        self.inventory = Inventory()
-        self.health = 3
-        self.total_reward = 0.0
-        self.speed_penalty_duration = 0
-
-        # fresh random pirates every reset
-        self.pirates = []
-        self.add_pirates_in_defined_rooms(
-            num_pirates=5,
-            detection_radius=2.5,
-            move_speed=0.10,
-            chase_speed=0.20,
-            patrol_radius=1.5
-        )
-
-        return observation, info
 
 if __name__ == "__main__":
     env = MazeLayout("maze_layout.csv", render_game=True)

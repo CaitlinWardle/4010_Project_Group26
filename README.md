@@ -3,6 +3,14 @@
 ## Overview
 This project implements a **custom reinforcement learning environment** inspired by a treasure hunt maze. An RL agent must explore, collect treasures, and escape while avoiding traps, hazards, and roaming enemy pirates.
 
+## Setup
+1. Create a python venv: `python3 -m venv venv`
+2. Initialize the venv: 
+   - **macOS/Linux**: `source venv/bin/activate`
+   - **Windows**: `venv\Scripts\activate`
+3. Install the requirements: `pip install -r requirements.txt`
+4. Start the game: `python3 maze_layout.py`
+
 ## Objectives
 - Create a maze environment with treasures, traps, and enemies.
 - Implement an RL-compatible step/reset/reward system.

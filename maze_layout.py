@@ -2,8 +2,10 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 import pygame
+import random
 import csv
 from hazards import BatteringRamTrap, SawTrap
+from pirates import Pirate, detect_room_boundaries
 from items import (
     Inventory,
     TREASURE_STATS,
@@ -27,6 +29,9 @@ class MazeLayout(gym.Env):
         self.grid = self.load_maze(csv_path)
         self.height = len(self.grid)
         self.width = len(self.grid[0])
+        
+        # Store the raw grid for room detection
+        self.maze_grid = self.grid.tolist()
         self.agent_speed = 0.2
 
         # initialize pygame window
@@ -97,9 +102,16 @@ class MazeLayout(gym.Env):
 
         # total reward counter (shown in HUD)
         self.total_reward = 0.0
+        
+        # Pirate system
+        self.pirates = []
+        self.speed_penalty_duration = 0  # Duration of speed penalty from pirate collision
 
         # load item sprites from /assets 
         self.sprites = self._load_sprites()
+
+        # env-level toggle for showing patrol areas
+        self.show_patrol_areas = True
 
         print(f"[Items] treasures={len(self.treasures)} tools={len(self.tools)} keys={len(self.keys)} doors={len(self.doors)}")
 
@@ -206,6 +218,10 @@ class MazeLayout(gym.Env):
         if hasattr(self, "hazards"):
             for hz in self.hazards:
                 hz.render(self.window)
+        
+        # draw pirates
+        for pirate in self.pirates:
+            pirate.render(self.window)
 
 
         # draw door
@@ -246,12 +262,14 @@ class MazeLayout(gym.Env):
 
         # HUD
         font = pygame.font.SysFont("Arial", 16)
+        speed_status = f"SLOW:{self.speed_penalty_duration}" if self.speed_penalty_duration > 0 else "NORMAL"
         hud = (
             f"HP:{self.health}  "
             f"Treasures:{len(self.inventory.treasures)}  "
             f"P:{self.inventory.tools['P']} B:{self.inventory.tools['B']} "
             f"D:{self.inventory.tools['D']} K:{self.inventory.tools.get('K',0)}  "
             f"Buffs:{','.join([f'{k}:{v}' for k,v in self.inventory.active_buffs.items()])}  "
+            f"Speed:{speed_status}  "
             f"Total:{self.total_reward:.0f}"
         )
         self.window.blit(font.render(hud, True, (255, 255, 255)), (10, 10))
@@ -268,6 +286,11 @@ class MazeLayout(gym.Env):
     
     def reset(self, seed=None):
         super().reset(seed=seed)
+
+        if seed is not None:
+            random.seed(seed)
+            np.random.seed(seed)
+
         self.agent_pos = self.start_pos.copy()
         observation = self._get_obs()
         info = self._get_info()
@@ -281,11 +304,30 @@ class MazeLayout(gym.Env):
         self.inventory = Inventory()
         self.health = 3
         self.total_reward = 0.0
+        self.speed_penalty_duration = 0
+
+        # fresh pirates every reset
+        self.pirates = []
+        self.add_pirates_in_defined_rooms(
+            num_pirates=5,
+            detection_radius=2.5,
+            move_speed=0.10,
+            chase_speed=0.20,
+            patrol_radius=1.5
+        )
+        
+        # ensure pirates reflect current overlay setting
+        for p in self.pirates:
+            p.show_patrol_area = self.show_patrol_areas
         
         return observation, info
     
     def step(self, action):
-        new_pos = self.agent_pos + self.action_to_direction[action]
+        # Apply speed penalty if active
+        speed_multiplier = 0.5 if self.speed_penalty_duration > 0 else 1.0
+        movement = self.action_to_direction[action] * speed_multiplier
+        
+        new_pos = self.agent_pos + movement
         new_pos[0] = np.clip(new_pos[0], 0.5, self.width  - 0.5)
         new_pos[1] = np.clip(new_pos[1], 0.5, self.height - 0.5)
 
@@ -308,6 +350,8 @@ class MazeLayout(gym.Env):
         reward += self._pickup_if_present()
         self._tick_buffs()
 
+        if self.speed_penalty_duration > 0:
+            self.speed_penalty_duration -= 1
         
         terminated = np.linalg.norm(self.agent_pos - self.goal_pos) < 0.5
         truncated = False
@@ -318,6 +362,174 @@ class MazeLayout(gym.Env):
 
         return self._get_obs(), reward, terminated, truncated, self._get_info()
     
+
+    def toggle_pirate_room_overlay(self, on: bool = None):
+        """Toggle/show/hide pirate patrol area outlines at runtime."""
+        if on is None:
+            self.show_patrol_areas = not self.show_patrol_areas
+        else:
+            self.show_patrol_areas = bool(on)
+        for p in self.pirates:
+            p.show_patrol_area = self.show_patrol_areas
+
+    def _cell_blocked(self, pos) -> bool:
+        x, y = int(pos[0]), int(pos[1])
+        return (x, y) in self.walls or (x, y) in self.doors
+    
+    def _push_player_away_from(self, from_pos: np.ndarray, strength: float = 0.5):
+        # push along clear space; try full, then axis-aligned, else no push
+        direction = self.agent_pos - from_pos
+        n = np.linalg.norm(direction)
+        if n == 0:
+            return
+        direction = direction / n
+
+        candidates = [
+            self.agent_pos + direction * strength,                        # full push
+            self.agent_pos + np.array([direction[0]*strength, 0.0]),      # x only
+            self.agent_pos + np.array([0.0, direction[1]*strength]),      # y only
+        ]
+        for cand in candidates:
+            # clamp to bounds
+            cand[0] = np.clip(cand[0], 0.5, self.width  - 0.5)
+            cand[1] = np.clip(cand[1], 0.5, self.height - 0.5)
+            if not self._cell_blocked(cand):
+                self.agent_pos = cand
+                return
+        # if all blocked, don't move the player
+    
+    def _detect_wall_grid_lines(self):
+        """Return (vertical_walls, horizontal_walls) indices by counting '+' density."""
+        h, w = self.height, self.width
+        plus_cols = [sum(1 for y in range(h) if self.grid[y][x] == '+') for x in range(w)]
+        plus_rows = [sum(1 for x in range(w) if self.grid[y][x] == '+') for y in range(h)]
+        # Columns/rows that are '+' for at least half the maze height/width = "wall lines"
+        v_walls = [x for x, cnt in enumerate(plus_cols) if cnt >= int(h * 0.5)]
+        h_walls = [y for y, cnt in enumerate(plus_rows) if cnt >= int(w * 0.5)]
+        return v_walls, h_walls
+
+    def _enumerate_rooms_once(self):
+        """Compute all rectangular rooms now (no caching)."""
+        v_walls, h_walls = self._detect_wall_grid_lines()
+        rooms = []
+        if len(v_walls) >= 2 and len(h_walls) >= 2:
+            for j in range(len(h_walls) - 1):
+                for i in range(len(v_walls) - 1):
+                    min_x, max_x = v_walls[i], v_walls[i + 1]
+                    min_y, max_y = h_walls[j], h_walls[j + 1]
+                    rect = (min_x, min_y, max_x, max_y)
+                    if self._rect_has_open_space(rect):
+                        rooms.append(rect)
+        print(f"[rooms] detected {len(rooms)} rooms")  # debug
+        return rooms
+
+
+    def _rect_has_open_space(self, rect):
+        """Check if rectangle contains any open (non-wall, non-door) cells."""
+        min_x, min_y, max_x, max_y = rect
+        for y in range(min_y + 1, max_y):  # interior only
+            for x in range(min_x + 1, max_x):
+                if self.grid[y][x] not in ['+', 'X']:  # treat doors as walls here
+                    return True
+        return False
+
+    def _nearest_open_in_rect(self, x, y, rect, max_radius=5):
+        """Return a nearby open cell (x,y) inside rect; fallback to rect center if none."""
+        min_x, min_y, max_x, max_y = rect
+        x = int(np.clip(x, min_x + 1, max_x - 1))
+        y = int(np.clip(y, min_y + 1, max_y - 1))
+        if self.grid[y][x] not in ['+', 'X']:
+            return (x, y)
+        # expand search in Manhattan rings
+        for r in range(1, max_radius + 1):
+            for dx in range(-r, r + 1):
+                for dy in (-r, r):
+                    nx, ny = x + dx, y + dy
+                    if min_x + 1 <= nx <= max_x - 1 and min_y + 1 <= ny <= max_y - 1:
+                        if self.grid[ny][nx] not in ['+', 'X']:
+                            return (nx, ny)
+            for dy in range(-r + 1, r):
+                for dx in (-r, r):
+                    nx, ny = x + dx, y + dy
+                    if min_x + 1 <= nx <= max_x - 1 and min_y + 1 <= ny <= max_y - 1:
+                        if self.grid[ny][nx] not in ['+', 'X']:
+                            return (nx, ny)
+        # fallback: clamp to interior
+        return (x, y)
+
+    
+    def add_pirate(self, start_pos: tuple, **kwargs):
+        """Add a pirate to the environment with automatic room boundary detection."""
+        # If no patrol_area is specified, detect it automatically from the maze
+        if 'patrol_area' not in kwargs:
+            room_boundaries = detect_room_boundaries(
+                start_pos, 
+                self.walls, 
+                self.width, 
+                self.height
+            )
+            kwargs['patrol_area'] = room_boundaries
+            print(f"Auto-detected room boundaries for pirate at {start_pos}: {room_boundaries}")
+        
+        pirate = Pirate(
+            start_pos=start_pos,
+            cell_size=self.cell_size,
+            **kwargs
+        )
+        self.pirates.append(pirate)
+        return pirate
+
+    def add_pirates_in_defined_rooms(self, num_pirates: int = 5, **kwargs):
+        """
+        Pick `num_pirates` distinct rooms at random and spawn one pirate in each.
+        Recomputes rooms every call. No caching.
+        """
+        import random
+        rooms = self._enumerate_rooms_once()
+        if not rooms:
+            print("[rooms] No rooms detected.")
+            return 0
+
+        if num_pirates > len(rooms):
+            num_pirates = len(rooms)
+
+        selected = random.sample(rooms, k=num_pirates)
+        pirates_added = 0
+
+        for rect in selected:
+            min_x, min_y, max_x, max_y = rect
+
+            # center snapped to open cell
+            cx = (min_x + max_x) // 2
+            cy = (min_y + max_y) // 2
+            center = self._nearest_open_in_rect(cx, cy, rect)
+
+            # 4-corner waypoints inset by 1
+            waypoints = [
+                (min_x + 1, min_y + 1),
+                (max_x - 1, min_y + 1),
+                (max_x - 1, max_y - 1),
+                (min_x + 1, max_y - 1),
+            ]
+            wp_clean = [self._nearest_open_in_rect(x, y, rect) for (x, y) in waypoints]
+
+            try:
+                self.add_pirate(
+                    start_pos=center,
+                    patrol_area=rect,
+                    detection_radius=kwargs.get("detection_radius", 2.5),
+                    move_speed=kwargs.get("move_speed", 0.10),
+                    chase_speed=kwargs.get("chase_speed", 0.20),
+                    show_patrol_area=self.show_patrol_areas,  # respect toggle
+                    attack_cooldown=kwargs.get("attack_cooldown", 0.75),
+                    attack_damage=kwargs.get("attack_damage", 1.0),
+                )
+                pirates_added += 1
+            except Exception as e:
+                print(f"[rooms] Failed to spawn pirate in rect {rect}: {e}")
+
+        print(f"[rooms] Spawned {pirates_added} pirates in random rooms.")
+        return pirates_added
 
 if __name__ == "__main__":
     env = MazeLayout("maze_layout.csv", render_game=True)
@@ -367,13 +579,13 @@ if __name__ == "__main__":
 
         if action is not None:
             obs, reward, terminated, truncated, info = env.step(action)
-            env.render()
             episode_over = terminated
         
-        #update hazards
+        # Always update hazards and pirates, regardless of player action
         clock = pygame.time.Clock()
         dt = clock.tick(30) / 1000.0
-        #add entities (pirates/agents)
+        
+        # Update hazards
         entities = [env.agent_pos]
         for hz in env.hazards:
             hz.update(dt)
@@ -402,6 +614,23 @@ if __name__ == "__main__":
                     if special=="slow":
                         #replace with entity speed decrease (30 sec)
                         print(f"Player stepped in glue! Slowed down")
+        
+        # Update pirates
+        for pirate in env.pirates:
+            pirate.update(dt, env.agent_pos, env.walls)
+
+            # Only consider a hit if they're close enough AND overlapping
+            if pirate.can_attack(env.agent_pos) and pirate.check_collision_with_player(env.agent_pos):
+                # apply damage & step-based slow
+                env.health -= pirate.attack_damage
+                env.speed_penalty_duration = 30
+                pirate.on_attack()
+                print(f"Pirate hit! Health: {env.health:.2f}, Speed penalty for 30 steps")
+
+                # push player safely away from pirate to break overlap
+                env._push_player_away_from(pirate.pos, strength=0.5)
+        
+        # Always render the game
         env.render()
 
     env.close()

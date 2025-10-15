@@ -38,6 +38,19 @@ class MazeLayout(gym.Env):
                     self.goal_pos = np.array([x + 0.5, y + 0.5])
 
         self.agent_pos = self.start_pos.copy()
+        
+        # step tracking
+        self.step_count = 0
+        self.visited_positions = set()  # Track visited positions for exploration
+        self.visited_positions.add((int(self.start_pos[0]), int(self.start_pos[1])))
+        self.total_reward = 0.0
+        
+        # reward params
+        self.step_penalty = -0.1
+        self.exploration_reward = 0.5
+        self.goal_reward = 10.0
+        
+        self.treasures_collected = 0
 
 
         # defining obs and action space
@@ -98,26 +111,58 @@ class MazeLayout(gym.Env):
     def reset(self, seed=None):
         super().reset(seed=seed)
         self.agent_pos = self.start_pos.copy()
+        
+        self.step_count = 0
+        self.visited_positions = set()
+        self.visited_positions.add((int(self.start_pos[0]), int(self.start_pos[1])))
+        self.total_reward = 0.0
+        self.treasures_collected = 0
+        
         observation = self._get_obs()
         info = self._get_info()
         
         return observation, info
     
     def step(self, action):
-        new_pos = np.clip(self.agent_pos + self.action_to_direction[action], 0, max(self.width, self.height))
+        self.step_count += 1
+        reward = 0.0
+        
+        reward += self.step_penalty
+        
+        new_pos = self.agent_pos + self.action_to_direction[action]
+        new_pos[0] = np.clip(new_pos[0], 0.5, self.width - 0.5)
+        new_pos[1] = np.clip(new_pos[1], 0.5, self.height - 0.5)
 
-        # collision detection
-        if (int(new_pos[0]), int(new_pos[1])) not in self.walls:
+        # check for wall collision
+        target_cell = (int(new_pos[0]), int(new_pos[1]))
+        if target_cell not in self.walls:
             self.agent_pos = new_pos
-
+            
+            # check if this is a new position (exploration reward)
+            pos_tuple = (int(self.agent_pos[0]), int(self.agent_pos[1]))
+            if pos_tuple not in self.visited_positions:
+                self.visited_positions.add(pos_tuple)
+                reward += self.exploration_reward
+                print(f"New space explored! Total visited: {len(self.visited_positions)}")
+        
         terminated = np.linalg.norm(self.agent_pos - self.goal_pos) < 0.5
 
         truncated = False
-
-        reward = 1 if terminated else 0
+        
+        if terminated:
+            reward += self.goal_reward
+            treasure_bonus = self.treasures_collected * 2
+            reward += treasure_bonus
+            print(f"\nGoal reached! Steps: {self.step_count}, Spaces explored: {len(self.visited_positions)}")
+            print(f"Total reward: {self.total_reward + reward:.2f}")
+        
+        self.total_reward += reward
 
         observation = self._get_obs()
         info = self._get_info()
+        info['step_count'] = self.step_count
+        info['visited_count'] = len(self.visited_positions)
+        info['total_reward'] = self.total_reward
 
         return observation, reward, terminated, truncated, info
     

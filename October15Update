@@ -39,6 +39,16 @@ Next two weeks:
    Following TA feedback, will focus on simplifying the environment by removing tools, traps, and health system.
    Implement render() and close() functions for the new 2D gym gridworld.
 
-Amna Shahbaz
+Amna Shahbaz:
 Past two weeks: 
+   Implemented core step function for agent movement
+   Added step counting and exploration tracking system
+   Implemented reward structure (step penalties, exploration rewards, goal rewards)
+   Created agent movement logic with wall collision detection
+   Added visited positions tracking to reward exploration of new spaces
+   Set up basic framework for treasure collection system
 Next two weeks:
+   Implement treasure collection logic in step function
+   Add treasure collection checking (make sure not already collected)
+   Complete observation system to return agent position and surroundings
+   Fine-tune reward balance (step penalty vs exploration bonus)

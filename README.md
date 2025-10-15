@@ -1,7 +1,7 @@
 # Escape Maze RL Environment - COMP4010 Project
 
 ## Overview
-This project implements a **custom reinforcement learning environment** inspired by a treasure hunt maze. An RL agent must explore, collect treasures, and escape while avoiding traps, hazards, and roaming enemy pirates.
+This project implements a **custom reinforcement learning environment** inspired by a treasure hunt maze. An RL agent must explore, collect treasures, and escape while avoiding a roaming enemy pirate.
 
 ## Setup
 1. Create a python venv: `python3 -m venv venv`
@@ -12,24 +12,22 @@ This project implements a **custom reinforcement learning environment** inspired
 4. Start the game: `python3 maze_layout.py`
 
 ## Objectives
-- Create a maze environment with treasures, traps, and enemies.
+- Create a maze environment with treasures and enemy.
 - Implement an RL-compatible step/reset/reward system.
 - Train and evaluate RL agents on survival and treasure-maximization strategies.
 - Compare different baseline RL algorithms.
 
 ## Features
 - **Agent**: Moves through maze, collects treasures, survives hazards.
-- **Pirates**: Non-learning agents with patrol/chase behavior.
-- **Hazards**: Hidden traps that trigger when stepped on.
-- **Treasures/Tools**: Items of varying value.
+- **Pirates**: Non-learning agent with patrol/chase behavior.
 - **Reward System**: Balances exploration, risk, and survival.
 
 ## Team Members
-- **Caitlin Wardle** - Hazards (Traps) / Documentation 
+- **Caitlin Wardle** - Pirate Movement / Documentation 
 - **Rami Golea** - Maze Layout & Map System
-- **Tyler Rubino** - Enemy Pirates
-- **Amna Shahbaz** - Agent Movement & Controls
-- **Muskaan Raheja** - Tools & Treasures
+- **Tyler Rubino** - Reseting Env and Agent Observations
+- **Amna Shahbaz** - Agent Movement (Step)
+- **Muskaan Raheja** - Rendering 
 
 ## Project Timeline
 - **Sept. 28** – Submit proposal  

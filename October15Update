@@ -1,0 +1,44 @@
+Caitlin Wardle:
+Past two weeks: 
+   Worked on creating traps for the game environment using pygame and numpy; within the constraints of the original project proposal. 
+   Created swinging pendulum knockback trap using realistic sine and cosine waves to mimic actual movements and mapping agent position to beam trajectory for accurate “knockbacks”.
+   Created a spinning saw blade trap using sprites.
+   Created hidden spike traps. 
+   Researched creation of gym environments to help incorporate TAs feedback. 
+   Designed a new structure following TAs recommendations.
+Next two weeks: 
+   Building pirate movement logic, for searching out and chasing agent, utilizing a modified A* search for finding the agent within maze
+
+Rami Golea:
+Past two weeks:
+   Created 2D gridworld gym environment
+   Added pygame rendering for visualization of original version
+   Added CSV maze loading for easy configurability
+   Added basic WASD controls for troubleshooting and debugging
+Next two weeks:
+   Modifying environment to fit new specifications
+   Partially observable, egocentric
+   Treasures only
+
+Tyler Rubino:
+Past two weeks: 
+   Implemented initial pirates logic
+   Functionality for pirates spawning in random rooms
+   Pirates not leaving specific areas (bound to area based on csv map)
+   Pirates chasing and attacking, but stepping back after attacking to allow for the agent to get away
+Next two weeks:
+   Implement the Reset function, to allow for the game to be reset when running in headless mode so the agent can actually train over period of time - resets the entire environment
+   Implement the get_observation function to allow the agent to have a view around itself and have its coordinates
+
+Muskaan Raheja:
+Past two weeks: 
+   Implemented tools and treasures logic
+   Designed item collection logic, defined reward values, integrated inventory system for treasures, potions, speedboosters and detectors.
+   Created assets (treasures, potions, speedboosters and detector) using sprites.
+Next two weeks:
+   Following TA feedback, will focus on simplifying the environment by removing tools, traps, and health system.
+   Implement render() and close() functions for the new 2D gym gridworld.
+
+Amna Shahbaz
+Past two weeks: 
+Next two weeks:

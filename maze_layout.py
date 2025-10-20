@@ -3,6 +3,9 @@ from gymnasium import spaces
 import numpy as np
 import pygame
 import csv
+import heapq
+import random
+
 
 class MazeLayout(gym.Env):
     def __init__(self, csv_path, render_game=False):
@@ -28,6 +31,7 @@ class MazeLayout(gym.Env):
         self.walls = []
         self.start_pos = None
         self.goal_pos = None
+        self.pirate_pos=None
         for y, row in enumerate(self.grid):
             for x, cell in enumerate(row):
                 if cell == "+":
@@ -36,6 +40,8 @@ class MazeLayout(gym.Env):
                     self.start_pos = np.array([x + 0.5, y + 0.5])
                 elif cell == "G":
                     self.goal_pos = np.array([x + 0.5, y + 0.5])
+                elif cell == "P":
+                    self.pirate_pos=np.array([x + 0.5, y + 0.5])
 
         self.agent_pos = self.start_pos.copy()
         
@@ -145,6 +151,10 @@ class MazeLayout(gym.Env):
                 reward += self.exploration_reward
                 print(f"New space explored! Total visited: {len(self.visited_positions)}")
         
+        #move pirate
+        if self.pirate_pos is not None:
+            self._move_pirate()
+        
         terminated = np.linalg.norm(self.agent_pos - self.goal_pos) < 0.5
 
         truncated = False
@@ -156,6 +166,12 @@ class MazeLayout(gym.Env):
             print(f"\nGoal reached! Steps: {self.step_count}, Spaces explored: {len(self.visited_positions)}")
             print(f"Total reward: {self.total_reward + reward:.2f}")
         
+        #check if pirate caught the agent
+        if self.pirate_pos is not None and np.linalg.norm(self.agent_pos - self.pirate_pos) < 0.5:
+            reward -=10
+            terminated = True
+            print("\ncaught by pirate!")
+
         self.total_reward += reward
 
         observation = self._get_obs()
@@ -166,6 +182,74 @@ class MazeLayout(gym.Env):
 
         return observation, reward, terminated, truncated, info
     
+    #manhattan heauristic for A* search
+    def _manhattan(self, a, b):
+        return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+    #a star search for finding shortest path between agent and pirate
+    def _a_star(self, start, goal):
+         #convert from float positions to integer grid coords
+        start = (int(start[0]), int(start[1]))
+        goal = (int(goal[0]), int(goal[1]))
+
+        #if already at goal return path
+        if start == goal:
+            return [start]
+
+        open_set = []
+        heapq.heappush(open_set, (0, start))
+        came_from = {}
+        g_score = {start: 0}
+
+        while open_set:
+            #pop node with lowest frontier
+            _, current = heapq.heappop(open_set)
+            #if reached goal reconstruct path
+            if current == goal:
+                path = [current]
+                while current in came_from:
+                    current = came_from[current]
+                    path.append(current)
+                return path[::-1]
+            #check all 4 actions 
+            for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+                neighbor = (current[0] + dx, current[1] + dy)
+                #skip if out of bounds or wall
+                if (0 <= neighbor[0] < self.width and
+                    0 <= neighbor[1] < self.height and
+                    neighbor not in self.walls):
+                    #tentative cost to move to neighbor
+                    tentative_g = g_score[current] + 1
+                    #if found a cheaper path to neighbor
+                    if tentative_g < g_score.get(neighbor, float("inf")):
+                        came_from[neighbor] = current
+                        g_score[neighbor] = tentative_g
+                        #f = g + heuristic (manhattan distance)
+                        f = tentative_g + self._manhattan(neighbor, goal)
+                        heapq.heappush(open_set, (f, neighbor))
+        #no path found
+        return None
+
+    def _move_pirate(self):
+        path = self._a_star(self.pirate_pos, self.agent_pos)
+        if not path or len(path) < 2:
+            return  #no path
+
+        if random.random() < 0.5:
+            #50% chance to move correctly toward the agent
+            self.pirate_pos = np.array(path[1], dtype=np.float32)
+        else:
+            #otherwise move  random
+            moves = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            random.shuffle(moves)
+            for dx, dy in moves:
+                candidate = (int(self.pirate_pos[0] + dx), int(self.pirate_pos[1] + dy))
+                if (candidate not in self.walls and
+                    0 <= candidate[0] < self.width and
+                    0 <= candidate[1] < self.height):
+                    self.pirate_pos = np.array([candidate[0], candidate[1]], dtype=np.float32)
+                    break
+
 
 if __name__ == "__main__":
     # env = MazeLayout("simpler_maze_layout.csv", render_game=True)

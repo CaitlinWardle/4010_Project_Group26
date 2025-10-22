@@ -52,3 +52,6 @@ Next two weeks:
    Add treasure collection checking (make sure not already collected)
    Complete observation system to return agent position and surroundings
    Fine-tune reward balance (step penalty vs exploration bonus)
+
+Comments from TA Oct 22nd 2025:
+Well done. Keep it up. 

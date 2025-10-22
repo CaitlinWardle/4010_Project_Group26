@@ -32,7 +32,7 @@ class MazeLayout(gym.Env):
         self.start_pos = None
         self.goal_pos = None
         self.pirate_pos=None
-        self._init_pirate_pos=None # immutable record of the spawn to restore from in reset()
+        self._init_pirate_pos=None # stores pirates spawn coordinates for reset function
         for y, row in enumerate(self.grid):
             for x, cell in enumerate(row):
                 if cell == "+":
@@ -43,7 +43,7 @@ class MazeLayout(gym.Env):
                     self.goal_pos = np.array([x + 0.5, y + 0.5])
                 elif cell == "P":
                     self.pirate_pos=np.array([x + 0.5, y + 0.5])
-                    self._init_pirate_pos = self.pirate_pos.copy()
+                    self._init_pirate_pos = self.pirate_pos.copy() # set to original spawn coordinates here
 
         self.agent_pos = self.start_pos.copy()
         
@@ -134,6 +134,9 @@ class MazeLayout(gym.Env):
         self.visited_positions.add((int(self.start_pos[0]), int(self.start_pos[1])))
         self.total_reward = 0.0
         self.treasures_collected = 0
+
+        # episode completion flag
+        self.episode_done = False
         
         observation = self._get_obs()
         info = self._get_info()

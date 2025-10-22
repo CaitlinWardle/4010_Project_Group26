@@ -27,6 +27,15 @@ class MazeLayout(gym.Env):
             (self.width * self.cell_size, self.height * self.cell_size)
         )
 
+        #font cache for HUD
+        try:
+            pygame.font.init()
+            self._font = pygame.font.SysFont("Arial", 16)
+            self._font_small = pygame.font.SysFont("Arial", 12)
+        except Exception:
+            self._font = None
+            self._font_small = None
+
         # create maze
         self.walls = []
         self.start_pos = None
@@ -89,11 +98,21 @@ class MazeLayout(gym.Env):
                 self.agent_pos - self.goal_pos, ord=1
             )
         }
-    
+
     def render(self):
         if not self.render_game:
             return
-        
+
+        # lazy font init
+        if not hasattr(self, "_font") or self._font is None:
+            try:
+                pygame.font.init()
+                self._font = pygame.font.SysFont("Arial", 16)
+                self._font_small = pygame.font.SysFont("Arial", 12)
+            except Exception:
+                self._font = None
+                self._font_small = None
+
         # background
         self.window.fill((71, 52, 4))
 
@@ -110,16 +129,30 @@ class MazeLayout(gym.Env):
         # draw pirate
         if self.pirate_pos is not None:
             pygame.draw.circle(self.window,(20, 60, 200),(int(self.pirate_pos[0] * self.cell_size), int(self.pirate_pos[1] * self.cell_size)),self.cell_size // 3)
-            
+
+        # HUD
+        if self._font is not None:
+            steps = getattr(self, "step_count", 0)
+            visited = len(getattr(self, "visited_positions", set()))
+            trc = getattr(self, "treasures_collected", 0)
+            ret = getattr(self, "total_reward", 0.0)
+            hud = f"steps:{steps}  visited:{visited}  treasures:{trc}  return:{ret:.2f}"
+            self.window.blit(self._font.render(hud, True, (255, 255, 255)), (6, 6))
+
         pygame.display.update()
-        self.clock.tick(3)
+        self.clock.tick(15) 
 
-    
     def close(self):
-        pygame.quit()
+        try:
+            if getattr(self, "window", None) is not None:
+                pygame.display.quit()
+                pygame.quit()
+        except Exception:
+            pass
         self.window = None
+        self.clock = None
 
-    
+
     def reset(self, seed=None):
         super().reset(seed=seed)
 

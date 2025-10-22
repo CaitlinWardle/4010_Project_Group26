@@ -105,6 +105,10 @@ class MazeLayout(gym.Env):
         # draw agent
         pygame.draw.circle(self.window, (179, 43, 16), (int(self.agent_pos[0] * self.cell_size), int(self.agent_pos[1] * self.cell_size)), self.cell_size // 3)
 
+        # draw pirate
+        if self.pirate_pos is not None:
+            pygame.draw.circle(self.window,(20, 60, 200),(int(self.pirate_pos[0] * self.cell_size), int(self.pirate_pos[1] * self.cell_size)),self.cell_size // 3)
+            
         pygame.display.update()
         self.clock.tick(3)
 

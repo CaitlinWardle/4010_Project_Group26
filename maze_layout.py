@@ -36,6 +36,7 @@ class MazeLayout(gym.Env):
         # create maze
         self.walls = []
         self.treasures = {}
+        self.treasure_value_total = 0
         self.start_pos = None
         self.goal_pos = None
         self.pirate_pos=None
@@ -281,9 +282,9 @@ class MazeLayout(gym.Env):
         if agent_cell in self.treasures:
             treasure_value = self.treasures[agent_cell]
             del self.treasures[agent_cell]
-            #scale reward: value 1=10pts, 2=20pts, etc.
-            reward += treasure_value * 10
             self.treasures_collected += 1
+            #scale reward: value 1=10pts, 2=20pts, etc.
+            self.treasure_value_total += treasure_value * 10
             print(f"Treasure collected! Value: {treasure_value}, Total: {self.treasures_collected}")
 
         #move pirate
@@ -295,7 +296,7 @@ class MazeLayout(gym.Env):
         
         if terminated:
             #exit reward + bonus for treasures collected
-            reward += self.goal_reward + (self.treasures_collected * 5)
+            reward += self.goal_reward + self.treasure_value_total
             self.outcome = 'win'
             print(f"\nGoal reached! Steps: {self.step_count}, Spaces explored: {len(self.visited_positions)}")
             print(f"Treasures collected: {self.treasures_collected}")
@@ -395,6 +396,7 @@ def keyboard_demo(csv_path):
     obs,info= env.reset()
     env.render()
     done=False
+    total_reward = 0.0
 
     #let user control agent via wsad keyboard
     while not done:
@@ -414,7 +416,9 @@ def keyboard_demo(csv_path):
         if action is not None:
             obs,reward, terminated, truncated, info = env.step(action)
             env.render()
+            total_reward+=reward
             done = terminated or truncated
+    print(f"Episode finished with total rewards of {total_reward:.2f}")
     env.close()
 
 #for env demo video, shows clean random agent
@@ -443,4 +447,5 @@ def agent_demo(csv_path,episodes):
 
 
 if __name__ == "__main__":
-    agent_demo("maze_layout.csv",3)
+    keyboard_demo("maze_layout.csv")
+    #agent_demo("maze_layout.csv",3)

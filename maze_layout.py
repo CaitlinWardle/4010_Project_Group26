@@ -5,14 +5,17 @@ import pygame
 import csv
 import heapq
 import random
+import time 
 
 
 class MazeLayout(gym.Env):
+    metadata = {"render_modes": ["human"],"render_fps": 3}
     def __init__(self, csv_path, render_game=False):
         super().__init__()
-
         # pygame stuff
         self.render_game = render_game
+        if self.render_game:
+            pygame.init()
         self.clock = pygame.time.Clock()
         self.cell_size = 25
 
@@ -22,6 +25,7 @@ class MazeLayout(gym.Env):
         self.width = len(self.grid[0])
         self.agent_speed = 1
         self.vision = 3
+        self.outcome = None
 
         # initialize pygame window
         self.panel_width = 200
@@ -51,7 +55,7 @@ class MazeLayout(gym.Env):
                 elif cell == "T":
                     self.treasures[(x, y)] = 3
 
-        self._init_pirate_pos = self.pirate_pos.copy() if self.pirate_pos is not None else None
+        self._init_pirate_pos = self.pirate_pos.copy()
         self._init_treasures = dict(self.treasures)
         self.agent_pos = self.start_pos.copy()
 
@@ -141,7 +145,6 @@ class MazeLayout(gym.Env):
         for wall in self.walls:
             pygame.draw.rect(self.window, (173, 128, 21), pygame.Rect(wall[0] * self.cell_size, wall[1] * self.cell_size, self.cell_size, self.cell_size))
 
-
         for (x, y), value in self.treasures.items():
             color_intensity = 155 + (value * 20)
             color = (color_intensity, int(color_intensity * 0.84), 0)
@@ -156,8 +159,25 @@ class MazeLayout(gym.Env):
         # draw pirate
         if self.pirate_pos is not None:
             pygame.draw.circle(self.window,(20, 60, 200), (int(self.pirate_pos[0] * self.cell_size), int(self.pirate_pos[1] * self.cell_size)), self.cell_size // 3)
+        #draw win/lose overlay 
+        if self.outcome == "win" or self.outcome == "lose":
+            if self.outcome == "win":
+                color=(0,255,0)
+                message="You WON!"
+            else:
+                color=(255,0,0)
+                message="You Died"
+            overlay= pygame.Surface(self.window.get_size())
+            overlay.set_alpha(180)
+            overlay.fill(color)
+            self.window.blit(overlay,(0,0))
+
+            font = pygame.font.SysFont("Ariel", 72, bold=True)
+            text_surface = font.render(message, True, (255,255,255))
+            text_rect =  text_surface.get_rect(center=(self.window.get_width() // 2, self.window.get_height() //2))
+            self.window.blit(text_surface,text_rect)
             
-        # draw debug stuff
+         # draw debug stuff
         local_view = self._get_local_view()
         obs_size = local_view.shape[0]
         cell_size = 16
@@ -198,6 +218,9 @@ class MazeLayout(gym.Env):
 
         pygame.display.update()
         self.clock.tick(3)
+        
+        if self.outcome is not None:
+            pygame.time.wait(1200)
 
     def close(self):
         pygame.quit()
@@ -206,6 +229,9 @@ class MazeLayout(gym.Env):
     
     def reset(self, seed=None):
         super().reset(seed=seed)
+
+        #clear win/lose state
+        self.outcome = None
 
         # positions
         self.agent_pos = self.start_pos.copy()
@@ -217,7 +243,7 @@ class MazeLayout(gym.Env):
         self.visited_positions = set()
         self.visited_positions.add((int(self.start_pos[0]), int(self.start_pos[1])))
         self.total_reward = 0.0
-        self.treasures = dict(self._init_treasures)
+        self.treasures = dict(self._init_treasures) 
         self.treasures_collected = 0
 
         # episode completion flag
@@ -248,7 +274,7 @@ class MazeLayout(gym.Env):
             if pos_tuple not in self.visited_positions:
                 self.visited_positions.add(pos_tuple)
                 reward += self.exploration_reward
-                print(f"New space explored! Total visited: {len(self.visited_positions)}")
+                #print(f"New space explored! Total visited: {len(self.visited_positions)}")
         
         #check for treasure collected
         agent_cell = (int(self.agent_pos[0]), int(self.agent_pos[1]))
@@ -260,18 +286,17 @@ class MazeLayout(gym.Env):
             self.treasures_collected += 1
             print(f"Treasure collected! Value: {treasure_value}, Total: {self.treasures_collected}")
 
-        #move pirate every 2 steps (half speed)
-        if self.step_count % 2 == 0:
-            if self.pirate_pos is not None:
-                self._move_pirate()
+        #move pirate
+        if self.pirate_pos is not None:
+            self._move_pirate()
         
         terminated = np.linalg.norm(self.agent_pos - self.goal_pos) < 1
-
         truncated = False
         
         if terminated:
             #exit reward + bonus for treasures collected
             reward += self.goal_reward + (self.treasures_collected * 5)
+            self.outcome = 'win'
             print(f"\nGoal reached! Steps: {self.step_count}, Spaces explored: {len(self.visited_positions)}")
             print(f"Treasures collected: {self.treasures_collected}")
             print(f"Total reward: {self.total_reward + reward:.2f}")
@@ -280,7 +305,8 @@ class MazeLayout(gym.Env):
         if self.pirate_pos is not None and np.linalg.norm(self.agent_pos - self.pirate_pos) < 1:
             reward -=10
             terminated = True
-            print("\ncaught by pirate!")
+            self.outcome='lose'
+            print("Caught by pirate!")
 
         self.total_reward += reward
 
@@ -352,7 +378,6 @@ class MazeLayout(gym.Env):
             # otherwise move random
             moves = [(1, 0), (-1, 0), (0, 1), (0, -1)]
             random.shuffle(moves)
-
             px, py = int(self.pirate_pos[0]), int(self.pirate_pos[1])
 
             for dx, dy in moves:
@@ -363,36 +388,59 @@ class MazeLayout(gym.Env):
                     self.pirate_pos = np.array([candidate[0] + 0.5, candidate[1] + 0.5], dtype=np.float32)
                     break
 
-
-if __name__ == "__main__":
-    # env = MazeLayout("simpler_maze_layout.csv", render_game=True)
-    env = MazeLayout("maze_layout.csv", render_game=True)
-    observation, info = env.reset()
-
-    pygame.init()
+#for testing, lets user control agent
+def keyboard_demo(csv_path):
+    #set up environement
+    env=MazeLayout(csv_path,render_game=True)
+    obs,info= env.reset()
     env.render()
+    done=False
 
-    episode_over = False
-
-    while not episode_over:
-        action = None
-        
+    #let user control agent via wsad keyboard
+    while not done:
+        action=None
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                episode_over = True
+                done=True
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_d:
-                    action = 0
+                    action=0
                 elif event.key == pygame.K_s:
                     action = 1
                 elif event.key == pygame.K_a:
                     action = 2
                 elif event.key == pygame.K_w:
                     action = 3
-
         if action is not None:
-            obs, reward, terminated, truncated, info = env.step(action)
+            obs,reward, terminated, truncated, info = env.step(action)
             env.render()
-            episode_over = terminated
-
+            done = terminated or truncated
     env.close()
+
+#for env demo video, shows clean random agent
+def agent_demo(csv_path,episodes):
+    env = MazeLayout(csv_path, render_game=True)
+
+    #loop through each episode
+    for ep in range(episodes):
+        #reset environment
+        obs, info = env.reset()
+        done = False
+        total_reward = 0.0
+
+        #agent takes random action
+        while not done:
+            action =env.action_space.sample()
+            obs,reward, terminated, truncated, info = env.step(action)
+            env.render()
+            total_reward += reward
+            done = terminated or truncated
+            #slow down slightly for video
+            time.sleep(0.2)
+        #print summary of episode
+        print(f"Episode {ep+1} finsihed with total rewards of {total_reward:.2f}")
+    env.close()
+
+
+if __name__ == "__main__":
+    agent_demo("maze_layout.csv",3)

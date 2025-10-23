@@ -35,7 +35,7 @@ class MazeLayout(gym.Env):
 
         # create maze
         self.walls = []
-        self.treasures = []
+        self.treasures = {}
         self.start_pos = None
         self.goal_pos = None
         self.pirate_pos=None
@@ -50,11 +50,13 @@ class MazeLayout(gym.Env):
                     self.goal_pos = np.array([x + 0.5, y + 0.5])
                 elif cell == "P":
                     self.pirate_pos=np.array([x + 0.5, y + 0.5])
+                elif cell in ['1', '2', '3', '4', '5']:
+                    self.treasures[(x, y)] = int(cell)
                 elif cell == "T":
-                    self.treasures.append((x, y))
+                    self.treasures[(x, y)] = 3
 
         self._init_pirate_pos = self.pirate_pos.copy()
-        self._init_treasures = list(self.treasures)
+        self._init_treasures = dict(self.treasures)
         self.agent_pos = self.start_pos.copy()
 
         # step tracking
@@ -143,9 +145,10 @@ class MazeLayout(gym.Env):
         for wall in self.walls:
             pygame.draw.rect(self.window, (173, 128, 21), pygame.Rect(wall[0] * self.cell_size, wall[1] * self.cell_size, self.cell_size, self.cell_size))
 
-
-        for treasure in self.treasures:
-            pygame.draw.circle(self.window, (255, 215, 0), (int((treasure[0] + 0.5) * self.cell_size), int((treasure[1] + 0.5) * self.cell_size)), self.cell_size // 4)
+        for (x, y), value in self.treasures.items():
+            color_intensity = 155 + (value * 20)
+            color = (color_intensity, int(color_intensity * 0.84), 0)
+            pygame.draw.circle(self.window, color, (int((x + 0.5) * self.cell_size), int((y + 0.5) * self.cell_size)), self.cell_size // 4)
 
         # draw goal
         pygame.draw.circle(self.window, (66, 212, 70), (int(self.goal_pos[0] * self.cell_size), int(self.goal_pos[1] * self.cell_size)), self.cell_size // 3)
@@ -156,8 +159,25 @@ class MazeLayout(gym.Env):
         # draw pirate
         if self.pirate_pos is not None:
             pygame.draw.circle(self.window,(20, 60, 200), (int(self.pirate_pos[0] * self.cell_size), int(self.pirate_pos[1] * self.cell_size)), self.cell_size // 3)
+        #draw win/lose overlay 
+        if self.outcome == "win" or self.outcome == "lose":
+            if self.outcome == "win":
+                color=(0,255,0)
+                message="You WON!"
+            else:
+                color=(255,0,0)
+                message="You Died"
+            overlay= pygame.Surface(self.window.get_size())
+            overlay.set_alpha(180)
+            overlay.fill(color)
+            self.window.blit(overlay,(0,0))
+
+            font = pygame.font.SysFont("Ariel", 72, bold=True)
+            text_surface = font.render(message, True, (255,255,255))
+            text_rect =  text_surface.get_rect(center=(self.window.get_width() // 2, self.window.get_height() //2))
+            self.window.blit(text_surface,text_rect)
             
-        # draw debug stuff
+         # draw debug stuff
         local_view = self._get_local_view()
         obs_size = local_view.shape[0]
         cell_size = 16
@@ -196,26 +216,9 @@ class MazeLayout(gym.Env):
                     pygame.draw.rect(self.window, color, rect)
                     pygame.draw.rect(self.window, (45, 45, 45), rect, 1)
 
-        if self.outcome == "win" or self.outcome == "lose":
-            if self.outcome == "win":
-                color=(0,255,0)
-                message="You WON!"
-            else:
-                color=(255,0,0)
-                message="You Died"
-            overlay= pygame.Surface(self.window.get_size())
-            overlay.set_alpha(180)
-            overlay.fill(color)
-            self.window.blit(overlay,(0,0))
-
-            font = pygame.font.SysFont("Ariel", 72, bold=True)
-            text_surface = font.render(message, True, (255,255,255))
-            text_rect =  text_surface.get_rect(center=(self.window.get_width() // 2, self.window.get_height() //2))
-            self.window.blit(text_surface,text_rect)
-            
         pygame.display.update()
         self.clock.tick(3)
-
+        
         if self.outcome is not None:
             pygame.time.wait(1200)
 
@@ -240,7 +243,7 @@ class MazeLayout(gym.Env):
         self.visited_positions = set()
         self.visited_positions.add((int(self.start_pos[0]), int(self.start_pos[1])))
         self.total_reward = 0.0
-        self.treasures = list(self._init_treasures)
+        self.treasures = dict(self._init_treasures) 
         self.treasures_collected = 0
 
         # episode completion flag
@@ -276,10 +279,12 @@ class MazeLayout(gym.Env):
         #check for treasure collected
         agent_cell = (int(self.agent_pos[0]), int(self.agent_pos[1]))
         if agent_cell in self.treasures:
-            self.treasures.remove(agent_cell)
-            reward += 2.0
+            treasure_value = self.treasures[agent_cell]
+            del self.treasures[agent_cell]
+            #scale reward: value 1=10pts, 2=20pts, etc.
+            reward += treasure_value * 10
             self.treasures_collected += 1
-            #print(f"Treasure collected! Total: {self.treasures_collected}")
+            print(f"Treasure collected! Value: {treasure_value}, Total: {self.treasures_collected}")
 
         #move pirate
         if self.pirate_pos is not None:
@@ -289,9 +294,11 @@ class MazeLayout(gym.Env):
         truncated = False
         
         if terminated:
-            reward += self.goal_reward
+            #exit reward + bonus for treasures collected
+            reward += self.goal_reward + (self.treasures_collected * 5)
             self.outcome = 'win'
             print(f"\nGoal reached! Steps: {self.step_count}, Spaces explored: {len(self.visited_positions)}")
+            print(f"Treasures collected: {self.treasures_collected}")
             print(f"Total reward: {self.total_reward + reward:.2f}")
         
         #check if pirate caught the agent
@@ -371,7 +378,6 @@ class MazeLayout(gym.Env):
             # otherwise move random
             moves = [(1, 0), (-1, 0), (0, 1), (0, -1)]
             random.shuffle(moves)
-
             px, py = int(self.pirate_pos[0]), int(self.pirate_pos[1])
 
             for dx, dy in moves:

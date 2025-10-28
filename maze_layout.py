@@ -390,35 +390,37 @@ class MazeLayout(gym.Env):
                     break
 
 #for testing, lets user control agent
-def keyboard_demo(csv_path):
+def keyboard_demo(csv_path, episodes):
     #set up environement
     env=MazeLayout(csv_path,render_game=True)
-    obs,info= env.reset()
-    env.render()
-    done=False
-    total_reward = 0.0
+    
+    for ep in range(episodes):
+        obs,info= env.reset()
+        env.render()
+        done=False
+        total_reward = 0.0
 
-    #let user control agent via wsad keyboard
-    while not done:
-        action=None
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                done=True
-            elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_d:
-                    action=0
-                elif event.key == pygame.K_s:
-                    action = 1
-                elif event.key == pygame.K_a:
-                    action = 2
-                elif event.key == pygame.K_w:
-                    action = 3
-        if action is not None:
-            obs,reward, terminated, truncated, info = env.step(action)
-            env.render()
-            total_reward+=reward
-            done = terminated or truncated
-    print(f"Episode finished with total rewards of {total_reward:.2f}")
+        #let user control agent via wsad keyboard
+        while not done:
+            action=None
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    done=True
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_d:
+                        action=0
+                    elif event.key == pygame.K_s:
+                        action = 1
+                    elif event.key == pygame.K_a:
+                        action = 2
+                    elif event.key == pygame.K_w:
+                        action = 3
+            if action is not None:
+                obs,reward, terminated, truncated, info = env.step(action)
+                env.render()
+                total_reward+=reward
+                done = terminated or truncated
+        print(f"Episode finished with total rewards of {total_reward:.2f}")
     env.close()
 
 #for env demo video, shows clean random agent
@@ -447,5 +449,5 @@ def agent_demo(csv_path,episodes):
 
 
 if __name__ == "__main__":
-    keyboard_demo("maze_layout.csv")
-    #agent_demo("maze_layout.csv",3)
+    keyboard_demo("maze_layout.csv", 3)
+    # agent_demo("maze_layout.csv",3)

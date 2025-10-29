@@ -3,8 +3,14 @@ Last 2 weeks:
 Next 2 weeks:
 
 Caitlin
-Last 2 weeks:
+Last 2 weeks: 
+  Developed pirate movement functions for environment. Created A* search algorithm function to find shortest path between pirate and agent.
+  Created manhatten huearistic function to utilize for A* search. Created pirate movement function to determine pirate's next step, giving pirate a
+  60% chance of following A* search and a 40% chance of taking a random, vlaid movement. 
+  Added function for testing and environment demo, keyboard demo for user control of agent within environment and agent demo for random agent, that
+  takes a random valid action. 
 Next 2 weeks: 
+  Code function for the Monte-Carlo RL algorithm.  
 
 Tyler
 Last 2 weeks:

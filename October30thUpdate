@@ -22,4 +22,8 @@ Next 2 weeks:
 
 Muskaan
 Last 2 weeks:
+  Implemented and tested render() and close() functions, including maze visuals, HUD overlay, and win/loose animation.
+  Integrated game display with agent, pirate, goal, and treasure, added debug side panel.
 Next 2 weeks:
+  Code function for the SARSA and expected SARSA RL algorithm for training and performance comparison.
+  Generate plot of rewards, win rate, and treasure collection for both algorithms.

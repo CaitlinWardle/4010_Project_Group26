@@ -24,7 +24,12 @@ Next 2 weeks:
 
 Amna
 Last 2 weeks:
+  Completed treasure collection logic in step function with support for values 1-5 from CSV
+  Implemented treasure collection with reward scaling (value × 10)
+  Added pirate movement control making pirates move every 2 steps for half-speed gameplay balance
+
 Next 2 weeks:
+  Code function for the TD RL algorithm
 
 Muskaan
 Last 2 weeks:

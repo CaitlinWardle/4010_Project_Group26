@@ -1,6 +1,11 @@
 Rami
 Last 2 weeks:
+  Re-implemented __init__ function to fit TA suggestions, modified observation space to be a 7x7 egocentric grid, tweaked discrete action space
+  Fixed some coordinate inconsistencies
+  Added treasures to render function
+  Implemented visualization of AI vision in render() function
 Next 2 weeks:
+  Code function for the Dyna-Q RL algorithm.  
 
 Caitlin
 Last 2 weeks: 

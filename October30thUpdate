@@ -43,3 +43,6 @@ Last 2 weeks:
 Next 2 weeks:
   Code function for the SARSA and expected SARSA RL algorithm for training and performance comparison.
   Generate plot of rewards, win rate, and treasure collection for both algorithms.
+
+TA comments:
+Well done, keep it up.

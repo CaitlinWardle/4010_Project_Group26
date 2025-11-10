@@ -246,6 +246,7 @@ class MazeLayout(gym.Env):
         self.total_reward = 0.0
         self.treasures = dict(self._init_treasures) 
         self.treasures_collected = 0
+        self.treasure_value_total=0
 
         # episode completion flag
         self.episode_done = False

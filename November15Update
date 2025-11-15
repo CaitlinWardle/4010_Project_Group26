@@ -15,13 +15,10 @@ Next 2 weeks:
 
 Tyler
 Last 2 weeks:
-  Finished and integrated a complete reset() implementation that restores agent, pirate,
-  and treasure positions, as well as state, visited tiles, reward counters, and outcome
-  flags.
-  Ensured the reset() function is compliant with the Gymnasium API.
-  Added multi-episode support to the keyboard_demo() function Caitlin implemented to showcase the reset behaviour visually across runs.
+  Developed Q-Learning algorithm to train agent within the environment.
+  Implemented Caitlin's analysis function to display graphical results into the Q-Learning algorithm.
 Next 2 weeks:
-  Code function for the Q-Learning RL algorithm.
+  Continue to fine tune the Q-Learning algorithm and collect results for report.
 
 Amna
 Last 2 weeks:

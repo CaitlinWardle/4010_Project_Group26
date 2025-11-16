@@ -124,7 +124,7 @@ class QLearning():
 
         # moving average to smooth
         smooth_returns = np.convolve(returns, np.ones(window)/window, mode='valid')
-        smooth_success = np.convolve(returns, np.ones(window)/window, mode='valid')
+        smooth_success = np.convolve(success, np.ones(window)/window, mode='valid')
 
         # create 2 side bny side graphs
         plt.figure(figsize=(12, 5))

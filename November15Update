@@ -1,0 +1,46 @@
+Rami
+Last 2 weeks:
+    Created function for Dyna Q RL algorithm
+Next 2 weeks:
+    Explore different state representations for environment and how they affect performance on tabular-based algorithms
+    Explore and implement more complex learning algorithms that suit egocentric grid (PPO, DQN, A2C)
+
+Caitlin
+Last 2 weeks: 
+  Developed pirate movement functions for environment. Created A* search algorithm function to find shortest path between pirate and agent.
+  Created manhatten huearistic function to utilize for A* search. Created pirate movement function to determine pirate's next step, giving pirate a
+  60% chance of following A* search and a 40% chance of taking a random, vlaid movement. 
+  Added function for testing and environment demo, keyboard demo for user control of agent within environment and agent demo for random agent, that
+  takes a random valid action. 
+Next 2 weeks: 
+  Code function for the Monte-Carlo RL algorithm.  
+
+Tyler
+Last 2 weeks:
+  Finished and integrated a complete reset() implementation that restores agent, pirate,
+  and treasure positions, as well as state, visited tiles, reward counters, and outcome
+  flags.
+  Ensured the reset() function is compliant with the Gymnasium API.
+  Added multi-episode support to the keyboard_demo() function Caitlin implemented to showcase the reset behaviour visually across runs.
+Next 2 weeks:
+  Code function for the Q-Learning RL algorithm.
+
+Amna
+Last 2 weeks:
+  Completed treasure collection logic in step function with support for values 1-5 from CSV
+  Implemented treasure collection with reward scaling (value × 10)
+  Added pirate movement control making pirates move every 2 steps for half-speed gameplay balance
+
+Next 2 weeks:
+  Code function for the TD RL algorithm
+
+Muskaan
+Last 2 weeks:
+  Implemented and tested render() and close() functions, including maze visuals, HUD overlay, and win/loose animation.
+  Integrated game display with agent, pirate, goal, and treasure, added debug side panel.
+Next 2 weeks:
+  Code function for the SARSA and expected SARSA RL algorithm for training and performance comparison.
+  Generate plot of rewards, win rate, and treasure collection for both algorithms.
+
+TA comments:
+Well done, keep it up.

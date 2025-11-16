@@ -12,19 +12,19 @@ class QLearning():
         self.gamma = gamma
         self.epsilon = epsilon
         self.alpha = alpha
-        self.log_path = log_path,
-        self.state_mode = state_mode,
+        self.log_path = log_path
+        self.state_mode = state_mode
     
     def get_state(self):
         # return a discrete state key for the Q-table
-        ax, ay = tuple(np.round(self.env.agent_pos).astype(int))
+        ax, ay = int(self.env.agent_pos[0]), int(self.env.agent_pos[1])
         if self.state_mode == "agent":
             return (ax, ay)
         elif self.state_mode == "agent-pirate":
             if self.env.pirate_pos is None:
                 px, py = -1, -1
             else:
-                px, py = tuple(np.round(self.env.pirate_pos).astype(int))
+                px, py = int(self.env.pirate_pos[0]), int(self.env.pirate_pos[1])
             return (ax, ay, px, py)
         else:
             raise ValueError(f"Unknown state mode: {self.state_mode}")
@@ -70,7 +70,7 @@ class QLearning():
 
                 # Q-learning update
                 td_error = td_target - Q[state][action]
-                Q[state][action] += self.alpha + td_error
+                Q[state][action] += self.alpha * td_error
 
                 # move
                 state = next_state
@@ -168,7 +168,8 @@ if __name__ == "__main__":
         gamma=0.99,
         epsilon=0.1,
         alpha=0.1,
-        log_path="qlearning_results.csv"
+        log_path="qlearning_results.csv",
+        state_mode="agent-pirate",
     )
 
     Q, stats = q_learning.Q_Learning()

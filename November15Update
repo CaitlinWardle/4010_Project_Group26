@@ -22,12 +22,10 @@ Next 2 weeks:
 
 Amna
 Last 2 weeks:
-  Completed treasure collection logic in step function with support for values 1-5 from CSV
-  Implemented treasure collection with reward scaling (value × 10)
-  Added pirate movement control making pirates move every 2 steps for half-speed gameplay balance
-
+  Implemented TD Q-Learning algorithm for training agent in the environment.
+  Trained and analyzed TD agent performance with visualization graphs showing learning curves.
 Next 2 weeks:
-  Code function for the TD RL algorithm
+  Fine-tune TD hyperparameters and compare performance with other team algorithms for report.
 
 Muskaan
 Last 2 weeks:

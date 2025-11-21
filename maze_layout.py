@@ -138,6 +138,7 @@ class MazeLayout(gym.Env):
     def render(self):
         if not self.render_game:
             return
+        pygame.event.pump()
         
         # background
         self.window.fill((71, 52, 4))
@@ -446,9 +447,8 @@ def agent_demo(csv_path,episodes):
             time.sleep(0.2)
         #print summary of episode
         print(f"Episode {ep+1} finsihed with total rewards of {total_reward:.2f}")
-    env.close()
-
+    env.close()  
 
 if __name__ == "__main__":
-    keyboard_demo("maze_layout.csv", 3)
-    # agent_demo("maze_layout.csv",3)
+    # keyboard_demo("maze_layout.csv", 3)
+    agent_demo("maze_layout.csv",3)

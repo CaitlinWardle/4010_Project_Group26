@@ -1,0 +1,100 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+
+\title{Treasure Hunt Maze: Reinforcement Learning in Pirate Maze with Stochastic Pursuer}
+\author{Caitlin Wardle  (101219043) \\ Rami Golea (101264861) \\Tyler Rubino (101107738)\\Muskaan Raheja (101284985)\\Amna Shahbaz (101260445) }
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{What Problem Does the Project Focus On?}
+The project focuses on the Pirate Maze problem, a partially observable reinforcement learning environment in which an agent must navigate a grid based maze, collect treasures, and successfully escape through a designated goal location. 
+To increase the complexity of the task, an adversarial pirate chases the agent using a stochastic variant of the A* search algorithm. The agent must balance exploration, treasure collection, and survival. 
+Unlike fully observable grid worlds, the agent in this environment receives only a limited \(7 \times 7 \times 5\) egocentric observation centered on its current position. This restricted viewpoint makes long term planning and advisory evasion difficult. 
+The reward structure is intentionally delayed. With the bulk of rewards only being given once an agent reaches the goal, at which time they receive a large escape reward and the reward value of any treasures they have collected. 
+To encourage exploration and discourage traversing the same area multiple times there is a small penalty for movement and a small reward for exploring new spaces within the maze. 
+This structure creates an excellent testing grounds for comparing RL methods in settings involving partial observability, adversarial dynamics and delayed rewards. 
+
+
+\subsection{Why Should We Care About This Problem?}
+The pirate maze problem is valuable because because it explores many problems within reinforcement learning in a single environment. 
+The agent must simultaneously navigate a maze, explore unfamiliar areas, collect treasure, and avoid an adversarial pirate that actively pursues it. 
+This combination of navigation, exploration, and adversarial avoidance has many real world applications like autonomous search and rescue robots operating in hazardous environments, drone navigating adversarial airspace, and subterranean or underwater robots navigating unknown terrain.
+
+The environment is also partially observable, meaning the agent receives only a limited \(7 \times 7 \times 5\) local view rather than full knowledge of the maze. 
+This constraint requires the agent to reason under uncertainty and plan multiple steps ahead; capabilities that many RL algorithms struggle to handle effectively. As a result the pirate maze serves as a useful testing ground for comparing strengths and weaknesses within known RL methods under realistic, challenging conditions. 
+
+
+\subsection{MDP Specifications}
+The pirate maze environment can be formulated as a Markov Decision Process. 
+
+The state of the environment includes the agent's position, the pirate's position,maze layout (walls, treasure, goal), all previously visited cells, and whether the treasure has been collected. 
+The agent never directly observes the full state of the environment. Instead, it sees a \(7 \times 7 \times 5\) egocentric observation
+
+The action pace consists of four moves: up, down, left and right, with invalid moves leaving the agent in place. The agent movement is controlled via RL algorithm, while the pirate follows a stochastic A* pursuit policy that usually moves toward the agent but occasionally takes random actions. Episodes end when the agent reaches the goal, or is captured by the pirate. 
+
+The agent receives a large positive reward for reaching the goal, and the value of the treasure its collected. It only receives the reward for the treasure its collected when it reaches the goal, creating a delayed reward for the agent. There is also a small step penalty to discourage re traversing areas and a small exploration reward when entering new areas. Finally, there is a large penalty upon capture. 
+
+\section{Approaches}
+
+\subsection{Prior Work}
+Provide a brief review of prior work on this problem (at least four papers; to achieve a good grade, you need to do better than the minimum)
+EVERYONE PICKS 1 PAPER TO REVIEW, ANYONE NOT WORKING ON PPO WILL DO 2 PAPERS HERE 
+\subsubsection{Paper 1}
+Caitlin
+\subsubsection{Paper 2}
+Amna
+\subsubsection{Paper 3}
+Muskaan
+\subsubsection{Paper 4}
+Tyler
+\subsubsection{Paper 5}
+Rami
+\subsubsection{Paper 6}
+TBD
+\subsubsection{Paper 7}
+TBD
+
+\subsection{Approaches Used in This Project}
+In this project, we evaluate a wide range of reinforcement learning approaches including model free, model based, and deep learning methods. Our goal is to compare how these algorithms handle the challenges of the pirate maze environment, including partial observability, adversarial pursuit, and delayed rewards.
+\subsubsection{Monte Carlo Control}
+Caitlin 
+\subsubsection{TD(0)}
+Amna 
+\subsubsection{SARSA}
+Muskaan 
+\subsubsection{Q-Learning}
+Tyler 
+\subsubsection{Dyna-Q}
+Rami 
+\subsubsection{Proximal Policy Optimization (PPO)}
+TBD, will devide work among 3 people
+
+\subsection{Justification of Algorithm Choices}
+Justify your algorithm choices through reasons and/or experiments
+
+
+\section{Empirical Studies}
+
+\subsection{Comparisons of Approaches}
+Compare the relevant approaches through well-designed experiments (Graphs of returns can go here)
+
+\subsection{Discussion of Results}
+Discuss various aspects of the results. For example, performance, time/space complexities, hyper-parameter sensitivities, etc
+
+\section{Conclusion}
+
+\subsection{What Did You Learn?}
+What have you learned from the project? Have you learned anything about the problem itself, or the approaches you used?
+
+\subsection{Future Work}
+How would you improve the method if you have more time and/or resources?
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+
+\end{document}

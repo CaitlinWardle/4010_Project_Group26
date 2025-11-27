@@ -2,3 +2,4 @@ numpy
 gymnasium
 pygame
 matplotlib
+stable-baselines3

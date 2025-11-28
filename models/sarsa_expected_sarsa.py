@@ -2,9 +2,12 @@ import csv
 from pathlib import Path
 from typing import List, Optional, Tuple
 import matplotlib.pyplot as plt
+import sys
+import os
 import numpy as np
 
-from maze_layout import MazeLayout 
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from maze_layout import MazeLayout
 
 # Utils
 def featurize(obs: dict) -> np.ndarray:
@@ -370,7 +373,7 @@ if __name__ == "__main__":
     SEED_EXPECTED = 123
 
     # Environment 
-    env = MazeLayout('maze_layout.csv', render_game=False)
+    env = MazeLayout('../layouts/fixed/simpler_maze_layout_1.csv', render_game=False)
     env.training_mode = True
 
     if hasattr(env, "max_steps"):

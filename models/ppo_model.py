@@ -123,7 +123,7 @@ def plot_training(csv_file="ppo_training_log.csv", window=100):
 #  ENV FACTORY (no wrappers here)
 # ============================================================
 def make_env():
-    return MazeLayout("layouts/simpler_maze_layout.csv", render_game=False)
+    return MazeLayout("../layouts/random/simpler_maze_layout.csv", render_game=False)
 
 
 
@@ -172,7 +172,7 @@ if __name__ == "__main__":
     )
 
     # Save final model
-    model.save("ppo_egocentric_maze_final")
+    model.save("../trained_models/ppo_egocentric_maze_final")
     print("\nTraining Complete! Saved as ppo_egocentric_maze_final.zip")
 
     # ==============================================
@@ -183,7 +183,7 @@ if __name__ == "__main__":
     # ==============================================
     # Test policy (rendering ON)
     # ==============================================
-    test_env = MazeLayout("layouts/simpler_maze_layout.csv", render_game=True)
+    test_env = MazeLayout("../layouts/random/simpler_maze_layout.csv", render_game=True)
 
     for ep in range(3):
         obs, info = test_env.reset()
@@ -192,7 +192,8 @@ if __name__ == "__main__":
 
         while not done:
             action, _ = model.predict(obs, deterministic=True)
-            obs, reward, terminated, truncated, info = test_env.step(action)
+            action = int(action)
+            obs, reward, terminated, truncated, info = test_env.step(int(action))
             test_env.render()
             total_reward += reward
             done = terminated or truncated

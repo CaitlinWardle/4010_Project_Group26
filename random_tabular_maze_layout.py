@@ -9,7 +9,7 @@ import time
 
 
 class TabularMazeLayout(gym.Env):
-    metadata = {"render_modes": ["human"], "render_fps": 3}
+    metadata = {"render_modes": ["human"], "render_fps": 15}
 
     def __init__(self, csv_path, render_game=False):
         super().__init__()
@@ -25,7 +25,6 @@ class TabularMazeLayout(gym.Env):
         self.grid = self.load_maze(csv_path)
         self.height = len(self.grid)
         self.width = len(self.grid[0])
-        self.agent_speed = 1
         self.outcome = None
 
         # window
@@ -36,41 +35,31 @@ class TabularMazeLayout(gym.Env):
                  self.height * self.cell_size)
             )
 
-        # maze entities
         self.walls = []
         self.treasures = {}
-        self.empty_cells = []  # used for random spawn
-        self.start_pos = None
-        self.goal_pos = None
-        self.pirate_pos = None
+        self.empty_cells = []
 
         # parse csv
         for y, row in enumerate(self.grid):
             for x, cell in enumerate(row):
-
                 if cell == "+":
                     self.walls.append((x, y))
-
                 elif cell == "T":
                     self.treasures[(x, y)] = 1
-
                 else:
                     self.empty_cells.append((x, y))
 
-        # treasure config
         self._init_treasures = dict(self.treasures)
         self.treasure_locations = list(self.treasures.keys())
-        self.num_treasures = len(self.treasure_locations)
 
-        # relative coord clamp
-        self.rel_range = 4
+        # raycast range
+        self.max_ray = 4
 
-        # tracking
+        # reward tracking
         self.step_count = 0
         self.total_reward = 0.0
-        self.treasures_collected = 0
 
-        # reward params
+        # rewards
         self.step_penalty = -0.01
 
         # action space
@@ -82,61 +71,84 @@ class TabularMazeLayout(gym.Env):
             3: np.array([0, -1]),
         }
 
-        # obs space
+        # observation space
         self.observation_space = spaces.MultiDiscrete([
-            2*self.rel_range+1,   # pirate dx
-            2*self.rel_range+1,   # pirate dy
-            2*self.rel_range+1,   # goal dx
-            2*self.rel_range+1,   # goal dy
-            2*self.rel_range+1,   # treasure dx
-            2*self.rel_range+1,   # treasure dy
-            256                   # wall mask
+            9,  # goal_dir
+            4,  # goal_dist_bucket
+
+            9,  # pirate_dir
+            4,  # pirate_dist_bucket
+
+            9,  # treasure_dir
+
+            self.max_ray + 1,  # dist up
+            self.max_ray + 1,  # dist down
+            self.max_ray + 1,  # dist left
+            self.max_ray + 1,  # dist right
+
+            256  # wall mask
         ])
 
-    # bitmask for remaining treasures
-    def _treasure_bitmask(self):
-        mask = 0
-        for i, loc in enumerate(self.treasure_locations):
-            if loc in self.treasures:
-                mask |= (1 << i)
-        return mask
+    def load_maze(self, path):
+        with open(path, "r") as f:
+            return np.array(list(csv.reader(f)))
 
-    # local 8-neighbor wall mask
-    def _get_local_wall_mask(self):
-        ax = int(self.agent_pos[0])
-        ay = int(self.agent_pos[1])
+    def _get_info(self):
+        return {
+            "distance": np.linalg.norm(self.agent_pos - self.goal_pos, ord=1),
+            "outcome": self.outcome
+        }
 
-        offsets = [(-1,-1), (0,-1), (1,-1),
-                   (-1, 0),        (1, 0),
-                   (-1, 1), (0, 1), (1, 1)]
+    @staticmethod
+    def _sign(x):
+        return 0 if x == 0 else (1 if x > 0 else -1)
 
-        bits = 0
-        for i, (dx,dy) in enumerate(offsets):
-            x = ax + dx
-            y = ay + dy
+    def _direction_bucket(self, dx, dy):
+        # 0=N,1=NE,2=E,3=SE,4=S,5=SW,6=W,7=NW,8=HERE
+
+        dx = int(dx)
+        dy = int(dy)
+        if dx == 0 and dy == 0:
+            return 8
+
+        sx = self._sign(dx)
+        sy = self._sign(dy)
+        mapping = {
+            (0, -1): 0,
+            (1, -1): 1,
+            (1,  0): 2,
+            (1,  1): 3,
+            (0,  1): 4,
+            (-1, 1): 5,
+            (-1, 0): 6,
+            (-1,-1): 7,
+        }
+        return mapping.get((sx, sy), 8)
+
+    def _distance_bucket(self, d):
+        if d <= 1:
+            return 0
+        elif d <= 3:
+            return 1
+        elif d <= 6:
+            return 2
+        return 3
+
+    def _raycast_distance(self, ax, ay, dx, dy):
+        steps = 0
+        x, y = ax, ay
+
+        for _ in range(self.max_ray):
+            x += dx
+            y += dy
             if (x < 0 or x >= self.width or
                 y < 0 or y >= self.height or
-                (x,y) in self.walls):
-                bits |= (1 << i)
-        return bits
-    
-    # nearest treasure
-    def _nearest_treasure(self, ax, ay):
-        if len(self.treasures) == 0:
-            return None
+                (x, y) in self.walls):
+                return steps
+            steps += 1
 
-        best_loc = None
-        best_dist = 999
+        return steps
 
-        for (tx, ty) in self.treasures.keys():
-            dist = abs(tx - ax) + abs(ty - ay)
-            if dist < best_dist:
-                best_dist = dist
-                best_loc = (tx, ty)
-
-        return best_loc
-
-    # build observation
     def _get_obs(self):
         ax = int(self.agent_pos[0])
         ay = int(self.agent_pos[1])
@@ -145,34 +157,42 @@ class TabularMazeLayout(gym.Env):
         gx = int(self.goal_pos[0])
         gy = int(self.goal_pos[1])
 
-        rel_px = np.clip(px - ax, -self.rel_range, self.rel_range) + self.rel_range
-        rel_py = np.clip(py - ay, -self.rel_range, self.rel_range) + self.rel_range
-        rel_gx = np.clip(gx - ax, -self.rel_range, self.rel_range) + self.rel_range
-        rel_gy = np.clip(gy - ay, -self.rel_range, self.rel_range) + self.rel_range
+        goal_dir = self._direction_bucket(gx - ax, gy - ay)
+        pirate_dir = self._direction_bucket(px - ax, py - ay)
 
         nearest = self._nearest_treasure(ax, ay)
         if nearest is None:
-            tre_dx = tre_dy = self.rel_range
+            treasure_dir = 8
         else:
             tx, ty = nearest
-            tre_dx = np.clip(tx - ax, -self.rel_range, self.rel_range) + self.rel_range
-            tre_dy = np.clip(ty - ay, -self.rel_range, self.rel_range) + self.rel_range
+            treasure_dir = self._direction_bucket(tx - ax, ty - ay)
 
-        wmask = self._get_local_wall_mask()
+        goal_dist = abs(gx - ax) + abs(gy - ay)
+        pirate_dist = abs(px - ax) + abs(py - ay)
+
+        goal_dist_bucket = self._distance_bucket(goal_dist)
+        pirate_dist_bucket = self._distance_bucket(pirate_dist)
+
+        dist_up = self._raycast_distance(ax, ay, 0, -1)
+        dist_down = self._raycast_distance(ax, ay, 0, 1)
+        dist_left = self._raycast_distance(ax, ay, -1, 0)
+        dist_right = self._raycast_distance(ax, ay, 1, 0)
 
         return np.array([
-            rel_px, rel_py,
-            rel_gx, rel_gy,
-            tre_dx, tre_dy,
-            wmask
+            goal_dir,
+            goal_dist_bucket,
+
+            pirate_dir,
+            pirate_dist_bucket,
+
+            treasure_dir,
+
+            dist_up,
+            dist_down,
+            dist_left,
+            dist_right,
         ], dtype=np.int32)
 
-    def load_maze(self, path):
-        with open(path, 'r') as f:
-            return np.array(list(csv.reader(f)))
-
-    def _get_info(self):
-        return {"distance": np.linalg.norm(self.agent_pos - self.goal_pos, ord=1)}
 
     def render(self):
         if not self.render_game:
@@ -218,13 +238,8 @@ class TabularMazeLayout(gym.Env):
         )
 
         pygame.display.update()
-        self.clock.tick(3)
+        self.clock.tick(self.metadata["render_fps"])
 
-    def close(self):
-        pygame.quit()
-        self.window = None
-
-    # random respawn reset
     def reset(self, seed=None):
         super().reset(seed=seed)
 
@@ -234,41 +249,50 @@ class TabularMazeLayout(gym.Env):
         self.treasures = dict(self._init_treasures)
 
         ax, ay = random.choice(self.empty_cells)
-        gx, gy = random.choice([pos for pos in self.empty_cells if pos != (ax, ay)])
-        px, py = random.choice([pos for pos in self.empty_cells if pos not in {(ax, ay), (gx, gy)}])
+        remaining = [p for p in self.empty_cells if p != (ax, ay)]
 
-        self.agent_pos = np.array([ax+0.5, ay+0.5])
-        self.goal_pos = np.array([gx+0.5, gy+0.5])
-        self.pirate_pos = np.array([px+0.5, py+0.5])
+        gx, gy = random.choice(remaining)
+        remaining = [p for p in remaining if p != (gx, gy)]
+
+        px, py = random.choice(remaining)
+
+        self.agent_pos = np.array([ax + 0.5, ay + 0.5])
+        self.goal_pos = np.array([gx + 0.5, gy + 0.5])
+        self.pirate_pos = np.array([px + 0.5, py + 0.5])
 
         return self._get_obs(), self._get_info()
 
     # step function
     def step(self, action):
         self.step_count += 1
-        reward = -0.01
+        reward = self.step_penalty
 
         old_goal_dist = np.linalg.norm(self.agent_pos - self.goal_pos, ord=1)
 
+        # move agent
         new_pos = self.agent_pos + self.action_to_direction[action]
-        new_pos[0] = np.clip(new_pos[0], 0.5, self.width-0.5)
-        new_pos[1] = np.clip(new_pos[1], 0.5, self.height-0.5)
+        new_pos[0] = np.clip(new_pos[0], 0.5, self.width - 0.5)
+        new_pos[1] = np.clip(new_pos[1], 0.5, self.height - 0.5)
 
         if (int(new_pos[0]), int(new_pos[1])) not in self.walls:
             self.agent_pos = new_pos
         else:
             reward -= 2
 
+        # treasure collection
         cell = (int(self.agent_pos[0]), int(self.agent_pos[1]))
         if cell in self.treasures:
             del self.treasures[cell]
             reward += 4.0
 
+        # move pirate
         self._move_pirate()
 
+        # goal distance shaping
         new_goal_dist = np.linalg.norm(self.agent_pos - self.goal_pos, ord=1)
         reward += 0.2 * (old_goal_dist - new_goal_dist)
 
+        # pirate proximity penalty
         pirate_dist = np.linalg.norm(self.agent_pos - self.pirate_pos, ord=1)
         cap = 4
         alpha = 0.3
@@ -291,8 +315,9 @@ class TabularMazeLayout(gym.Env):
         self.total_reward += reward
 
         return self._get_obs(), reward, terminated, truncated, {
+            "total_reward": self.total_reward,
             "step_count": self.step_count,
-            "total_reward": self.total_reward
+            "outcome": self.outcome
         }
 
     # distance
@@ -307,8 +332,7 @@ class TabularMazeLayout(gym.Env):
         if start == goal:
             return [start]
 
-        open_set = []
-        heapq.heappush(open_set, (0, start))
+        open_set = [(0, start)]
         came_from = {}
         g_score = {start: 0}
 
@@ -338,69 +362,14 @@ class TabularMazeLayout(gym.Env):
 
         return None
 
-    # move pirate
     def _move_pirate(self):
         path = self._a_star(self.pirate_pos, self.agent_pos)
         if path and len(path) > 1:
-            if random.random() < 0.5:
+            if random.random() < 0.25:
                 step = path[1]
                 self.pirate_pos = np.array([step[0]+0.5, step[1]+0.5])
 
-
-def keyboard_demo(csv_path, episodes):
-    env = TabularMazeLayout(csv_path, render_game=True)
-    for ep in range(episodes):
-        obs, info = env.reset()
-        env.render()
-        done = False
-        total_reward = 0
-
-        while not done:
-            action = None
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    done = True
-                elif event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_d:
-                        action = 0
-                    elif event.key == pygame.K_s:
-                        action = 1
-                    elif event.key == pygame.K_a:
-                        action = 2
-                    elif event.key == pygame.K_w:
-                        action = 3
-
-            if action is not None:
-                obs, reward, terminated, truncated, info = env.step(action)
-                env.render()
-                total_reward += reward
-                done = terminated or truncated
-
-        print(f"Episode finished with reward {total_reward:.2f}")
-
-    env.close()
-
-
-def agent_demo(csv_path, episodes):
-    env = TabularMazeLayout(csv_path, render_game=True)
-
-    for ep in range(episodes):
-        obs, info = env.reset()
-        done = False
-        total_reward = 0
-
-        while not done:
-            action = env.action_space.sample()
-            obs, reward, terminated, truncated, info = env.step(action)
-            env.render()
-            total_reward += reward
-            done = terminated or truncated
-            time.sleep(0.2)
-
-        print(f"Episode {ep+1} reward {total_reward:.2f}")
-
-    env.close()
-
-
-if __name__ == "__main__":
-    agent_demo("layouts/random/maze_layout.csv", 3)
+    def close(self):
+        if self.render_game:
+            pygame.quit()
+        self.window = None

@@ -24,7 +24,7 @@ class MazeLayout(gym.Env):
         self.width = len(self.grid[0])
 
         self.agent_speed = 1
-        self.vision = 3
+        self.vision = 2
         self.outcome = None
         self.panel_width = 200
 
@@ -283,7 +283,7 @@ class MazeLayout(gym.Env):
         reward += 0.2 * (old_goal_dist - new_goal_dist)
 
         new_pirate_dist = np.linalg.norm(self.agent_pos - self.pirate_pos, ord=1)
-        if new_pirate_dist < 4:
+        if new_pirate_dist < 6:
             reward += 0.2 * (new_pirate_dist - old_pirate_dist)
 
         terminated = False
@@ -295,7 +295,7 @@ class MazeLayout(gym.Env):
             self.outcome = "win"
 
         if np.linalg.norm(self.agent_pos - self.pirate_pos) < 1:
-            reward -= len(self.treasures) * 3 + 15
+            reward -= len(self._init_treasures) * 3 + 15
             terminated = True
             self.outcome = "lose"
 
@@ -356,7 +356,7 @@ class MazeLayout(gym.Env):
         if not path or len(path) < 2:
             return
 
-        if random.random() < 0.6:
+        if random.random() < 0.4:
             nx, ny = path[1]
             self.pirate_pos = np.array([nx + 0.5, ny + 0.5], dtype=np.float32)
 

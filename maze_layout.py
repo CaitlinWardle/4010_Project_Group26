@@ -221,7 +221,7 @@ class MazeLayout(gym.Env):
                     pygame.draw.rect(self.window,(45,45,45),rect,1)
 
         pygame.display.update()
-        self.clock.tick(3)
+        self.clock.tick(15)
         
         if self.outcome is not None:
             pygame.time.wait(1200)
@@ -364,7 +364,7 @@ class MazeLayout(gym.Env):
         if not path or len(path) < 2:
             return
 
-        if random.random() < 0.6:
+        if random.random() < 0.4:
             self.pirate_pos = np.array([path[1][0] + 0.5,
                                         path[1][1] + 0.5], dtype=np.float32)
 

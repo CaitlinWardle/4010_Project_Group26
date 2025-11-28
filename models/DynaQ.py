@@ -4,10 +4,8 @@ import random
 import matplotlib.pyplot as plt
 import os, sys
 
-# allow "../" imports
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-from random_tabular_maze_layout import TabularMazeLayout
-
+from tabular_maze_layout import TabularMazeLayout
 
 class DynaQAgent:
     def __init__(
@@ -43,9 +41,6 @@ class DynaQAgent:
         # for evaluation renders
         self.Q = None
 
-    # ================================================================
-    # Train using Dyna-Q
-    # ================================================================
     def dyna_q_control(self):
         Q = {}
         model = {}
@@ -126,21 +121,13 @@ class DynaQAgent:
                       f"avg_return={avg_r:.2f}, success={avg_s:.1f}%, "
                       f"eps={self.epsilon:.3f}")
 
-            # periodic render
-            if (ep + 1) % self.render_interval == 0:
-                self.Q = Q
-                print("\n=== Rendered Evaluation Episode ===")
-                self.run_eval_episode()
-
         return Q, {
             "returns": episode_returns,
             "lengths": episode_lengths,
             "success": success_flags
         }
 
-    # ================================================================
-    # Plot rolling success rate
-    # ================================================================
+
     def plot_success_rate(self, stats, window=100, title="Dyna-Q Success Rate"):
         success = np.array(stats["success"])
 
@@ -158,59 +145,57 @@ class DynaQAgent:
         plt.tight_layout()
         plt.show()
 
-    # ================================================================
-    # Run a greedy evaluation episode (render ON)
-    # ================================================================
-    def run_eval_episode(self):
-        eval_env = TabularMazeLayout("layouts/simpler_maze_layout.csv", render_game=True)
-
-        obs, info = eval_env.reset()
-        state = tuple(obs.tolist())
-        done = False
-        total_reward = 0
-
-        while not done:
-            if state in self.Q:
-                action = int(np.argmax(self.Q[state]))
-            else:
-                action = eval_env.action_space.sample()
-
-            obs, reward, terminated, truncated, info = eval_env.step(action)
-            eval_env.render()
-
-            state = tuple(obs.tolist())
-            total_reward += reward
-            done = terminated or truncated
-
-        print(f"[Eval Episode] outcome={eval_env.outcome}, reward={total_reward:.2f}")
-        eval_env.close()
-
-
-# ================================================================
-# Stand-alone training launch
-# ================================================================
 if __name__ == "__main__":
 
-    env = TabularMazeLayout("layouts/simpler_maze_layout.csv", render_game=False)
+    # List of fixed layout seeds
+    seed_paths = [
+        "layouts/fixed/simpler_maze_layout_1.csv",
+        "layouts/fixed/simpler_maze_layout_2.csv",
+        "layouts/fixed/simpler_maze_layout_3.csv",
+        "layouts/fixed/simpler_maze_layout_4.csv",
+    ]
+
+    # create an env per each seed
+    envs = [TabularMazeLayout(path, render_game=False) for path in seed_paths]
+
+    class MultiSeedEnv:
+        def __init__(self, env_list):
+            self.env_list = env_list
+            self.action_space = env_list[0].action_space
+            self.current_env = None
+            self.outcome = None
+
+        def reset(self):
+            # pick a new environment every episode
+            self.current_env = random.choice(self.env_list)
+            obs, info = self.current_env.reset()
+            self.outcome = None
+            return obs, info
+
+        def step(self, action):
+            obs, reward, terminated, truncated, info = self.current_env.step(action)
+            self.outcome = self.current_env.outcome
+            return obs, reward, terminated, truncated, info
+
+    multi_env = MultiSeedEnv(envs)
 
     agent = DynaQAgent(
-        env,
+        multi_env,
         gamma=0.95,
-        alpha=0.4,
-        epsilon=0.5,
-        epsilon_decay=0.9995,
-        epsilon_min=0.02,
-        num_episodes=20000,
-        max_model_steps=25,
-        render_interval=1000,
+        alpha=0.1,
+        epsilon=0.3,
+        epsilon_decay=0.999,
+        epsilon_min=0.01,
+        num_episodes=3000,
+        max_model_steps=5,
+        render_interval=500,
         log_path="logs/dynaq_training.csv"
     )
 
     Q, stats = agent.dyna_q_control()
-    agent.plot_success_rate(stats, window=200)
+    agent.plot_success_rate(stats, window=100)
 
-    # save model
-    save_path = "../trained_models/DynaQ.npz"
+    save_path = "trained_models/DynaQ.npz"
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
     states = list(Q.keys())
@@ -218,3 +203,4 @@ if __name__ == "__main__":
     np.savez(save_path, states=states, q_values=q_values)
 
     print(f"\nModel saved - {save_path}")
+

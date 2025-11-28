@@ -65,7 +65,6 @@ class MazeLayout(gym.Env):
         
         # reward params
         self.step_penalty = -0.01
-        self.exploration_reward = 0.02
         self.goal_reward = 10.0
         
         self.treasures_collected = 0
@@ -262,9 +261,6 @@ class MazeLayout(gym.Env):
         if target_cell not in self.walls:
             self.agent_pos = new_pos
             pos_tuple = (int(self.agent_pos[0]), int(self.agent_pos[1]))
-            if pos_tuple not in self.visited_positions:
-                self.visited_positions.add(pos_tuple)
-                reward += 0.05
         else:
             reward -= 0.1
 

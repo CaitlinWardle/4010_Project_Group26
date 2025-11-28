@@ -4,8 +4,9 @@ import random
 
 #analysis for report?
 import matplotlib.pyplot as plt
-
-from maze_layout import MazeLayout
+import sys, os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from tabular_maze_layout import TabularMazeLayout
 
 class MonteCarlo():
     def __init__(self, env, num_episodes=500, gamma=0.99, epsilon=0.1, alpha=0.1, log_path=None):
@@ -20,7 +21,7 @@ class MonteCarlo():
     #first visit monte carlo
     def monte_carlo_control(self):
         #Q table as a plain dict, keys are states like (x, y), values are np arrays of action value
-        Q = {}
+        self.Q = {}
         #lists to store metrics per episode for plots and csv logs
         episode_returns = []
         episode_lengths = []
@@ -38,7 +39,7 @@ class MonteCarlo():
             #GEnerate a full episode
             while not done:
                 #pick action
-                action = self.epsilon_greedy(state,self.epsilon,Q)
+                action = self.epsilon_greedy(state,self.epsilon,self.Q)
                 obs, reward, terminated, truncated, info =  env.step(action)
                 next_state = tuple(np.round(env.agent_pos).astype(int))
 
@@ -60,9 +61,9 @@ class MonteCarlo():
                 #only updare first visit of (s,a)
                 if (s, a) not in visited:
                     visited.add((s, a))
-                    if s not in Q:
-                        Q[s] = np.zeros(env.action_space.n)
-                    Q[s][a] = Q[s][a] +self.alpha * (G - Q[s][a])
+                    if s not in self.Q:
+                        self.Q[s] = np.zeros(env.action_space.n)
+                    self.Q[s][a] = self.Q[s][a] +self.alpha * (G - self.Q[s][a])
             #store for analisis 
             episode_returns.append(total_reward)
             episode_lengths.append(len(episode ))
@@ -83,7 +84,7 @@ class MonteCarlo():
                     writer.writerow([i + 1, episode_returns[i], episode_lengths[i], success_flags[i]])
 
         stats = { "returns": episode_returns, "lengths": episode_lengths, "success": success_flags}
-        return Q, stats
+        return self.Q, stats
 
     #pick action by eps greedy wrt current q
     def epsilon_greedy(self, state, epsilon,Q):
@@ -136,7 +137,7 @@ class MonteCarlo():
         plt.show()
 
         # Print summary stats
-        print("\nMonteCarl Summery")
+        print("\nMonteCarlo Summery")
         print(f"average return: {np.mean(returns):.2f}")
         print(f"average episode length: {np.mean(lengths):.1f}")
         print(f"successrate: {np.mean(success)*100:.1f}%")
@@ -147,14 +148,47 @@ class MonteCarlo():
             "success_rate": np.mean(success) * 100
         }
 
+    def save_model(self, path="mc_qtable.npy"):
+            np.save(path, self.Q)
+            print(f"Monte Carlo model saved to {path}")
+
+    def load_model(self, path="mc_qtable.npy"):
+        self.Q = np.load(path, allow_pickle=True).item()
+        print(f"Monte Carlo model loaded from {path}")
+
+    def act(self, state):
+        if state not in self.Q:
+            return random.randint(0, self.env.action_space.n - 1)
+        return int(np.argmax(self.Q[state]))
+    
+    def run_trained_episode(self, render=False):
+        obs, info = self.env.reset()
+        state = tuple(np.round(self.env.agent_pos).astype(int))
+
+        done = False
+        total_reward = 0
+
+        while not done:
+            action = self.act(state)
+            obs, reward, terminated, truncated, info = self.env.step(action)
+            state = tuple(np.round(self.env.agent_pos).astype(int))
+
+            total_reward += reward
+            done = terminated or truncated
+
+            if render:
+                self.env.render()
+
+        return total_reward, info.get("outcome")
+
 
 
 if __name__ == "__main__":
-    env = MazeLayout("simpler_maze_layout.csv", render_game=False)
+    env = TabularMazeLayout("../layouts/fixed/simpler_maze_layout_1.csv", render_game=False)
 
     montecarlo = MonteCarlo(
         env,
-        num_episodes=50000,
+        num_episodes=1000,
         gamma=0.99,
         epsilon=0.1,
         alpha=0.1,
@@ -163,3 +197,4 @@ if __name__ == "__main__":
 
     Q, stats= montecarlo.monte_carlo_control()
     results = montecarlo.analyze_mc_performance(stats)
+    montecarlo.save_model("../trained_models/trained_mc_maze.npy")

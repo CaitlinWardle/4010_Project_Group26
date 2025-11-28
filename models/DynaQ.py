@@ -162,7 +162,7 @@ class DynaQAgent:
     # Run a greedy evaluation episode (render ON)
     # ================================================================
     def run_eval_episode(self):
-        eval_env = TabularMazeLayout("layouts/simpler_maze_layout.csv", render_game=True)
+        eval_env = TabularMazeLayout("../layouts/fixed/simpler_maze_layout_1.csv", render_game=True)
 
         obs, info = eval_env.reset()
         state = tuple(obs.tolist())
@@ -191,7 +191,7 @@ class DynaQAgent:
 # ================================================================
 if __name__ == "__main__":
 
-    env = TabularMazeLayout("layouts/simpler_maze_layout.csv", render_game=False)
+    env = TabularMazeLayout("../layouts/fixed/simpler_maze_layout_1.csv", render_game=False)
 
     agent = DynaQAgent(
         env,

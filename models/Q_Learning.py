@@ -2,7 +2,8 @@ import numpy as np
 import csv
 import random
 import matplotlib.pyplot as plt
-
+import sys, os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 from maze_layout import MazeLayout
 
 class QLearning():
@@ -160,7 +161,7 @@ class QLearning():
         }
     
 if __name__ == "__main__":
-    env = MazeLayout("maze_layout.csv", render_game=False)
+    env = MazeLayout("../layouts/fixed/simpler_maze_layout_1.csv", render_game=False)
 
     q_learning = QLearning(
         env,

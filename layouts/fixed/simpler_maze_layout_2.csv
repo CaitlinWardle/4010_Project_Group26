@@ -1,6 +1,6 @@
 +,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+
 +,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+
-+,P,O,O,O,O,O,O,O,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+
++,P,O,O,O,O,O,O,O,O,O,O,O,O,O,O,+,G,O,O,O,O,O,O,+
 +,O,O,O,O,O,O,O,O,O,O,O,T,O,O,O,O,O,O,O,O,O,O,O,+
 +,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,+
 +,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+,O,O,O,T,O,O,O,+
@@ -8,7 +8,7 @@
 +,O,O,O,O,O,O,O,+,O,O,O,T,O,O,O,+,O,O,O,O,O,O,O,+
 +,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+
 +,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,T,O,O,O,+
-+,T,O,O,O,O,O,O,+,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,+
++,T,O,S,O,O,O,O,+,O,O,O,O,O,O,O,O,O,O,O,O,O,O,O,+
 +,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+
 +,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,+,O,O,+,+,+,+
 +,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+,O,O,O,O,O,O,O,+

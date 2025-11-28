@@ -2,7 +2,7 @@ import time
 from stable_baselines3 import PPO
 from random_maze_layout import MazeLayout
 
-model_path = "../trained_models/ppo_egocentric_maze_final.zip"
+model_path = "trained_models/ppo_egocentric_maze_final.zip"
 maze_path = "layouts/random/maze_layout.csv"
 
 def run_trained_model(episodes=5, sleep_time=0.08):

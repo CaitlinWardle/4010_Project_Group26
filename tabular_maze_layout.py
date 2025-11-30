@@ -266,12 +266,18 @@ class TabularMazeLayout(gym.Env):
             terminated = True
             self.outcome = "lose"
 
+        # time limit
+        if self.step_count >= 500 and not terminated:
+            truncated = True
+            reward -= 1.0
+
         self.total_reward += reward
 
         return self._get_obs(), reward, terminated, truncated, {
             "total_reward": self.total_reward,
             "step_count": self.step_count,
-            "outcome": self.outcome
+            "outcome": self.outcome,
+            "treasures_collected": len(self._init_treasures) - len(self.treasures),
         }
 
     def render(self):

@@ -24,7 +24,7 @@ class MazeLayout(gym.Env):
         self.width = len(self.grid[0])
 
         self.agent_speed = 1
-        self.vision = 2
+        self.vision = 3
         self.outcome = None
         self.panel_width = 200
 
@@ -295,13 +295,18 @@ class MazeLayout(gym.Env):
             terminated = True
             self.outcome = "lose"
 
+        if self.step_count >= 500 and not terminated:
+            truncated = True
+            reward -= 1.0
+
         self.total_reward += reward
 
         info = {
             "step_count": self.step_count,
             "visited_count": len(self.visited_positions),
             "total_reward": self.total_reward,
-            "outcome": self.outcome
+            "outcome": self.outcome,
+            "treasures_collected": len(self._init_treasures) - len(self.treasures),
         }
 
         return self._get_obs(), reward, terminated, truncated, info

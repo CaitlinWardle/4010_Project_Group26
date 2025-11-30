@@ -46,6 +46,9 @@ class QLearning:
             steps = 0
 
             while not done and step_count < self.total_timesteps:
+                if state not in Q:
+                    Q[state] = np.zeros(env.action_space.n)
+
                 # epsilon-greedy action from current Q
                 if random.random() < self.epsilon:
                     action = env.action_space.sample()
@@ -56,7 +59,7 @@ class QLearning:
                 next_state = tuple(obs_next.tolist())
 
                 if next_state not in Q:
-                    Q[next_state] = np.zeros(env.action_space.n, dtype=np.float32)
+                    Q[next_state] = np.zeros(env.action_space.n)
 
                 if terminated:
                     td_target = reward

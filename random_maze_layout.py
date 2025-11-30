@@ -5,7 +5,6 @@ import pygame
 import csv
 import heapq
 import random
-import time
 
 class MazeLayout(gym.Env):
     metadata = {"render_modes": ["human"], "render_fps": 3}
@@ -29,10 +28,17 @@ class MazeLayout(gym.Env):
         self.panel_width = 200
 
         if self.render_game:
-            self.window = pygame.display.set_mode(
-                (self.width * self.cell_size + self.panel_width,
-                 self.height * self.cell_size)
-            )
+            debug_layers = 5  # walls, goal, pirate, treasure, visited
+            obs_size = 2 * self.vision + 1
+            debug_cell = 16
+            debug_margin = 30
+            debug_spacing = 30
+            debug_height = debug_margin + debug_layers * (obs_size * debug_cell + debug_spacing)
+
+            window_height = max(self.height * self.cell_size, debug_height)
+            window_width = self.width * self.cell_size + self.panel_width
+
+            self.window = pygame.display.set_mode((window_width, window_height))
 
         self.walls = []
         self.treasures = {}
@@ -179,7 +185,7 @@ class MazeLayout(gym.Env):
         pygame.draw.rect(
             self.window, (25, 25, 25),
             pygame.Rect(self.width * self.cell_size, 0,
-                        self.panel_width, self.height * self.cell_size)
+                        self.panel_width, self.window.get_height())
         )
 
         layer_colors = [
@@ -214,7 +220,7 @@ class MazeLayout(gym.Env):
                     pygame.draw.rect(self.window, (45, 45, 45), rect, 1)
 
         pygame.display.update()
-        self.clock.tick(15)
+        self.clock.tick(10)
         if self.outcome is not None:
             pygame.time.wait(1200)
 
@@ -357,7 +363,7 @@ class MazeLayout(gym.Env):
         if not path or len(path) < 2:
             return
 
-        if random.random() < 0.4:
+        if random.random() < 0.55:
             nx, ny = path[1]
             self.pirate_pos = np.array([nx + 0.5, ny + 0.5], dtype=np.float32)
 
@@ -394,24 +400,3 @@ def keyboard_demo(csv_path, episodes):
                     done = terminated or truncated
             print(f"Episode finished with total rewards of {total_reward:.2f}")
         env.close()
-
-
-def agent_demo(csv_path, episodes):
-    env = MazeLayout(csv_path, render_game=True)
-    for ep in range(episodes):
-        obs, info = env.reset()
-        done = False
-        total_reward = 0
-        while not done:
-            action = env.action_space.sample()  # random moves
-            obs, reward, terminated, truncated, info = env.step(action)
-            env.render()
-            total_reward += reward
-            done = terminated or truncated
-            time.sleep(0.2)
-        print(f"Episode {ep+1} finsihed with total rewards of {total_reward:.2f}")
-    env.close()
-
-
-if __name__ == "__main__":
-    agent_demo("layouts/random/simpler_maze_layout.csv", 3)

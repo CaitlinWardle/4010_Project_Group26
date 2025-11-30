@@ -42,6 +42,8 @@ class Sarsa:
             episode_count += 1
             obs, _ = env.reset()
             state = tuple(obs.tolist())
+            if state not in Q:
+                Q[state] = np.zeros(env.action_space.n)
             if random.random() < self.epsilon:
                 action = env.action_space.sample()
             else:
@@ -53,6 +55,8 @@ class Sarsa:
             while not done and step_count < self.total_timesteps:
                 obs_next, reward, terminated, truncated, _ = env.step(action)
                 next_state = tuple(obs_next.tolist())
+                if next_state not in Q:
+                    Q[next_state] = np.zeros(env.action_space.n)
                 if random.random() < self.epsilon:
                     next_action = env.action_space.sample()
                 else:

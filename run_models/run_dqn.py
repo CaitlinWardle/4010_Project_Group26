@@ -1,4 +1,3 @@
-import time
 from stable_baselines3 import DQN
 
 import sys
@@ -34,7 +33,6 @@ def run_trained_model(episodes: int = 5, sleep_time: float = 0.08):
             total_reward += reward
             steps += 1
             done = terminated or truncated
-            time.sleep(sleep_time)
 
         print(f"episode {ep+1} finished | reward={total_reward:.2f} | steps={steps}")
 

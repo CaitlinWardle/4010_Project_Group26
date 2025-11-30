@@ -5,8 +5,6 @@ import pygame
 import csv
 import heapq
 import random
-import time 
-
 
 class MazeLayout(gym.Env):
     metadata = {"render_modes": ["human"],"render_fps": 3}
@@ -29,9 +27,16 @@ class MazeLayout(gym.Env):
 
         # window
         self.panel_width = 200
-        self.window = pygame.display.set_mode(
-            (self.width * self.cell_size + self.panel_width, self.height * self.cell_size)
-        )
+        debug_layers = 5  # walls, goal, pirate, treasure, visited
+        obs_size = 2 * self.vision + 1
+        debug_cell = 16
+        debug_margin = 30
+        debug_spacing = 30
+        debug_height = debug_margin + debug_layers * (obs_size * debug_cell + debug_spacing)
+
+        window_height = max(self.height * self.cell_size, debug_height)
+        window_width = self.width * self.cell_size + self.panel_width
+        self.window = pygame.display.set_mode((window_width, window_height))
 
         # create maze
         self.walls = []
@@ -220,7 +225,7 @@ class MazeLayout(gym.Env):
                     pygame.draw.rect(self.window,(45,45,45),rect,1)
 
         pygame.display.update()
-        self.clock.tick(15)
+        self.clock.tick(10)
         
         if self.outcome is not None:
             pygame.time.wait(1200)
@@ -366,68 +371,7 @@ class MazeLayout(gym.Env):
         if not path or len(path) < 2:
             return
 
-        if random.random() < 0.4:
+        if random.random() < 0.55:
             self.pirate_pos = np.array([path[1][0] + 0.5,
                                         path[1][1] + 0.5], dtype=np.float32)
 
-#for testing, lets user control agent
-def keyboard_demo(csv_path, episodes):
-    #set up environement
-    env=MazeLayout(csv_path,render_game=True)
-    
-    for ep in range(episodes):
-        obs,info= env.reset()
-        env.render()
-        done=False
-        total_reward = 0.0
-
-        #let user control agent via wsad keyboard
-        while not done:
-            action=None
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    done=True
-                elif event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_d:
-                        action=0
-                    elif event.key == pygame.K_s:
-                        action = 1
-                    elif event.key == pygame.K_a:
-                        action = 2
-                    elif event.key == pygame.K_w:
-                        action = 3
-            if action is not None:
-                obs,reward, terminated, truncated, info = env.step(action)
-                env.render()
-                total_reward+=reward
-                done = terminated or truncated
-        print(f"Episode finished with total rewards of {total_reward:.2f}")
-    env.close()
-
-#for env demo video, shows clean random agent
-def agent_demo(csv_path,episodes):
-    env = MazeLayout(csv_path, render_game=True)
-
-    #loop through each episode
-    for ep in range(episodes):
-        #reset environment
-        obs, info = env.reset()
-        done = False
-        total_reward = 0.0
-
-        #agent takes random action
-        while not done:
-            action =env.action_space.sample()
-            obs,reward, terminated, truncated, info = env.step(action)
-            env.render()
-            total_reward += reward
-            done = terminated or truncated
-            #slow down slightly for video
-            time.sleep(0.2)
-
-        print(f"Episode {ep+1} finsihed with total rewards of {total_reward:.2f}")
-    env.close()  
-
-if __name__ == "__main__":
-    # keyboard_demo("layouts/maze_layout.csv", 3)
-    agent_demo("layouts/simpler_maze_layout.csv",3)

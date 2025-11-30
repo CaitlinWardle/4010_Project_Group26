@@ -1,4 +1,3 @@
-import time
 import numpy as np
 
 import sys
@@ -25,7 +24,7 @@ def load_q_table(path: str):
     return Q
 
 
-def run_learned_model(Q, episodes: int = 5, sleep_time: float = 0.15):
+def run_learned_model(Q, episodes = 5):
     env = MultiSeedTabularEnv(render_game=True)
 
     for ep in range(episodes):
@@ -45,7 +44,6 @@ def run_learned_model(Q, episodes: int = 5, sleep_time: float = 0.15):
             steps += 1
 
             env.render()
-            time.sleep(sleep_time)
 
         print(f"Episode {ep+1}/{episodes}: {env.outcome}, Reward={total_reward:.2f}, Steps={steps}")
 

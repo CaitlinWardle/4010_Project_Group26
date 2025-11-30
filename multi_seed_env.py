@@ -24,6 +24,9 @@ class MultiSeedTabularEnv:
         env = self.envs[self.order[self._cursor % len(self.envs)]]
         self._cursor += 1
         return env
+    
+    def render(self):
+        self.current_env.render()
 
     def reset(self):
         self.current_env = self._next_env()

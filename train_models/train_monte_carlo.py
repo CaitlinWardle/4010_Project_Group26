@@ -46,6 +46,8 @@ class MonteCarlo:
 
             #Generate a full episode
             while not done and step_count < self.total_timesteps:
+                if state not in Q:
+                    Q[state] = np.zeros(env.action_space.n)
                 #pick action
                 if random.random() < self.epsilon:
                     action = env.action_space.sample()

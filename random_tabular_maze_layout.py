@@ -5,11 +5,10 @@ import pygame
 import csv
 import heapq
 import random
-import time
 
 
 class TabularMazeLayout(gym.Env):
-    metadata = {"render_modes": ["human"], "render_fps": 15}
+    metadata = {"render_modes": ["human"]}
 
     def __init__(self, csv_path, render_game=False):
         super().__init__()
@@ -30,10 +29,10 @@ class TabularMazeLayout(gym.Env):
         # window
         self.panel_width = 200
         if self.render_game:
-            self.window = pygame.display.set_mode(
-                (self.width * self.cell_size + self.panel_width,
-                 self.height * self.cell_size)
-            )
+            min_panel_height = 580  # allow space for expanded tabular feature panel
+            window_height = max(self.height * self.cell_size, min_panel_height)
+            window_width = self.width * self.cell_size + self.panel_width
+            self.window = pygame.display.set_mode((window_width, window_height))
 
         self.walls = []
         self.treasures = {}
@@ -88,6 +87,11 @@ class TabularMazeLayout(gym.Env):
 
             256  # wall mask
         ])
+
+        self._dir_offsets = {
+            0: (0, -1), 1: (1, -1), 2: (1, 0), 3: (1, 1),
+            4: (0, 1),  5: (-1, 1), 6: (-1, 0), 7: (-1, -1), 8: (0, 0)
+        }
 
     def load_maze(self, path):
         with open(path, "r") as f:
@@ -237,8 +241,82 @@ class TabularMazeLayout(gym.Env):
             self.cell_size//3,
         )
 
+        # side panel showing tabular observation features
+        panel_x = self.width * self.cell_size
+        panel_rect = pygame.Rect(panel_x, 0, self.panel_width, self.window.get_height())
+        pygame.draw.rect(self.window, (18, 18, 18), panel_rect)
+
+        obs = self._get_obs()
+        font = pygame.font.SysFont("Arial", 16)
+        small = pygame.font.SysFont("Arial", 14)
+
+        def draw_text(label, value, y):
+            text = font.render(f"{label}: {value}", True, (240, 240, 240))
+            self.window.blit(text, (panel_x + 12, y))
+            return y + 22
+
+        def draw_compass(label, dir_idx, y):
+            title = font.render(label, True, (200, 200, 200))
+            self.window.blit(title, (panel_x + 12, y))
+            y += 18
+
+            size = 18
+            gap = 3
+            base_x = panel_x + 12
+            base_y = y
+            active_color = (66, 212, 70)
+            inactive_color = (55, 55, 55)
+
+            for row in range(3):
+                for col in range(3):
+                    rect = pygame.Rect(
+                        base_x + col * (size + gap),
+                        base_y + row * (size + gap),
+                        size, size
+                    )
+                    pygame.draw.rect(self.window, inactive_color, rect)
+
+            if dir_idx in self._dir_offsets:
+                dx, dy = self._dir_offsets[dir_idx]
+                col = dx + 1
+                row = dy + 1
+                rect = pygame.Rect(
+                    base_x + col * (size + gap),
+                    base_y + row * (size + gap),
+                    size, size
+                )
+                pygame.draw.rect(self.window, active_color, rect)
+
+            return base_y + 3 * (size + gap) + 6
+
+        (goal_dir, goal_dist,
+         pirate_dir, pirate_dist,
+         treasure_dir,
+         dist_up, dist_down, dist_left, dist_right) = obs.tolist()[:9]
+
+        y = 16
+        y = draw_compass("Goal Dir", goal_dir, y)
+        y = draw_text("Goal Dist Bucket", goal_dist, y + 6)
+
+        y = draw_compass("Pirate Dir", pirate_dir, y + 4)
+        y = draw_text("Pirate Dist Bucket", pirate_dist, y + 6)
+
+        y = draw_compass("Treasure Dir", treasure_dir, y + 4)
+
+        # ray distances
+        ray_title = font.render("Ray Distances", True, (200, 200, 200))
+        self.window.blit(ray_title, (panel_x + 12, y + 6))
+        y += 26
+
+        ray_pairs = [("Up", dist_up), ("Down", dist_down),
+                     ("Left", dist_left), ("Right", dist_right)]
+        for label, dist in ray_pairs:
+            text = small.render(f"{label}: {dist}", True, (230, 230, 230))
+            self.window.blit(text, (panel_x + 12, y))
+            y += 22
+
         pygame.display.update()
-        self.clock.tick(self.metadata["render_fps"])
+        self.clock.tick(10)
 
     def reset(self, seed=None):
         super().reset(seed=seed)
@@ -370,7 +448,7 @@ class TabularMazeLayout(gym.Env):
     def _move_pirate(self):
         path = self._a_star(self.pirate_pos, self.agent_pos)
         if path and len(path) > 1:
-            if random.random() < 0.25:
+            if random.random() < 0.4:
                 step = path[1]
                 self.pirate_pos = np.array([step[0]+0.5, step[1]+0.5])
 

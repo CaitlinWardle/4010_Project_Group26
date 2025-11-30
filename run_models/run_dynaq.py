@@ -1,5 +1,4 @@
 import numpy as np
-import time
 
 import sys
 from pathlib import Path
@@ -41,7 +40,6 @@ def run_learned_model(Q, episodes=5):
             steps += 1
 
             env.render()
-            time.sleep(0.15)
 
         print(f"Episode {ep+1}/{episodes}: {env.outcome}, Reward={total_reward:.2f}, Steps={steps}")
 

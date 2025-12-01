@@ -152,6 +152,16 @@ class TabularMazeLayout(gym.Env):
             steps += 1
 
         return steps
+    
+    def _nearest_treasure(self, ax, ay):
+        best = None
+        bestd = 9999
+        for (tx,ty) in self.treasures.keys():
+            d = abs(tx-ax) + abs(ty-ay)
+            if d < bestd:
+                bestd = d
+                best = (tx, ty)
+        return best
 
     def _get_obs(self):
         ax = int(self.agent_pos[0])

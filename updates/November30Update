@@ -1,40 +1,41 @@
 Rami
 Last 2 weeks:
-    Created function for Dyna Q RL algorithm
+    Created training and running scripts for different algorithms, created charts for performance metrics
+    Finalized code
+    Recorded demo
 Next 1 week:
-    Explore different state representations for environment and how they affect performance on tabular-based algorithms
-    Explore and implement more complex learning algorithms that suit egocentric grid (PPO, DQN, A2C)
+  Finish work on the report, filling in details related to DynaQ, PPO, performance metrics, and general project details. 
 
 Caitlin
 Last 2 weeks: 
   Created Deep Q Learning alogirhtm using stable baslines and worked on standardizing code for algorithms. Made progress on the report 
   by adding prior work, explaining background and begining algoithmic analyses 
-  
+  Finalized code
+  Recorded demo
 Next 1 week: 
   Finish work on the report, filling in details related to monte carlo, deep q-learning and general project details. 
   
-
 Tyler
 Last 2 weeks:
-  Developed Q-Learning algorithm to train agent within the environment.
-  Implemented Caitlin's analysis function to display graphical results into the Q-Learning algorithm.
+  Finalized code
+  Recorded demo
 Next 1 week:
-  Continue to fine tune the Q-Learning algorithm and collect results for report.
+  Finish work on the report, filling in details related to Q learning, papers and general project details. 
 
 Amna
 Last 2 weeks:
-  Implemented TD Q-Learning algorithm for training agent in the environment.
-  Trained and analyzed TD agent performance with visualization graphs showing learning curves.
+  Finalized code
+  Recorded demo
 Next 1 week:
-  Fine-tune TD hyperparameters and compare performance with other team algorithms for report.
+  Finish work on the report, filling in details related to Q learning, generalization and general project details. 
 
 Muskaan
 Last 2 weeks:
-  Implemented and tested render() and close() functions, including maze visuals, HUD overlay, and win/loose animation.
-  Integrated game display with agent, pirate, goal, and treasure, added debug side panel.
+  Finalized code
+  Recorded demo
 Next 1 week:
-  Code function for the SARSA and expected SARSA RL algorithm for training and performance comparison.
-  Generate plot of rewards, win rate, and treasure collection for both algorithms.
+  Finish work on the report, filling in details related to SARSA, papers and general project details. 
+
 
 TA comments:
 

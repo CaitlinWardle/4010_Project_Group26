@@ -45,7 +45,7 @@ def run_learned_model(Q, episodes=5):
 
 
 if __name__ == "__main__":
-    model_path = "trained_models/DynaQ.npz"
+    model_path = ROOT_DIR / "trained_models" / "DynaQ.npz"
     Q = load_q_table(model_path)
 
     print(f"Loaded model with {len(Q)} states")

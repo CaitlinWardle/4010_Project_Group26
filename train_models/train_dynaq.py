@@ -115,7 +115,7 @@ class DynaQ:
                     f"avg_return(last200)={recent_returns:.2f} | success={recent_success:.1f}% | eps={self.epsilon:.3f}"
                 )
 
-        save_path = "trained_models/DynaQ.npz"
+        save_path = ROOT_DIR / "trained_models" / "DynaQ.npz"
         os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
         states = list(Q.keys())

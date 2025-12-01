@@ -91,7 +91,7 @@ class Sarsa:
                     f"avg_return(last200)={recent_returns:.2f} | success={recent_success:.1f}% | eps={self.epsilon:.3f}"
                 )
 
-        save_path = "trained_models/SARSA.npz"
+        save_path = ROOT_DIR / "trained_models" / "SARSA.npz"
         os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
         states = list(Q.keys())

@@ -10,11 +10,11 @@ if str(ROOT_DIR) not in sys.path:
 from random_maze_layout import MazeLayout
 
 
-MODEL_PATH = "trained_models/ppo_model.zip"
-MAZE_PATH = "layouts/random/simpler_maze_layout.csv"
+MODEL_PATH = ROOT_DIR / "trained_models" / "ppo_model.zip"
+MAZE_PATH = ROOT_DIR / "layouts" / "random" / "simpler_maze_layout.csv"
 
 
-def run_trained_model(episodes: int = 5, sleep_time: float = 0.08):
+def run_trained_model(episodes: int = 5):
     env = MazeLayout(MAZE_PATH, render_game=True)
     model = PPO.load(MODEL_PATH)
 
@@ -39,4 +39,4 @@ def run_trained_model(episodes: int = 5, sleep_time: float = 0.08):
 
 
 if __name__ == "__main__":
-    run_trained_model(episodes=5, sleep_time=0.08)
+    run_trained_model(episodes=5)

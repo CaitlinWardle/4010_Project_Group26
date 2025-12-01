@@ -10,7 +10,7 @@ if str(ROOT_DIR) not in sys.path:
 from multi_seed_env import MultiSeedTabularEnv
 
 
-MODEL_PATH = "trained_models/QLearning.npz"
+MODEL_PATH = ROOT_DIR / "trained_models" / "QLearning.npz"
 
 
 def load_q_table(path: str):
@@ -51,4 +51,4 @@ def run_learned_model(Q, episodes = 5):
 if __name__ == "__main__":
     Q = load_q_table(MODEL_PATH)
     print(f"Loaded model with {len(Q)} states")
-    run_learned_model(Q, episodes=5, sleep_time=0.15)
+    run_learned_model(Q, episodes=5)

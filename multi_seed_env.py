@@ -1,11 +1,18 @@
 import random
 from tabular_maze_layout import TabularMazeLayout
+import sys
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.append(str(ROOT_DIR))
+
 
 SEED_LAYOUTS = [
-    "layouts/fixed/simpler_maze_layout_1.csv",
-    "layouts/fixed/simpler_maze_layout_2.csv",
-    "layouts/fixed/simpler_maze_layout_3.csv",
-    "layouts/fixed/simpler_maze_layout_4.csv",
+    ROOT_DIR / "layouts" / "fixed" / "simpler_maze_layout_1.csv",
+    ROOT_DIR / "layouts" / "fixed" / "simpler_maze_layout_1.csv",
+    ROOT_DIR / "layouts" / "fixed" / "simpler_maze_layout_1.csv",
+    ROOT_DIR / "layouts" / "fixed" / "simpler_maze_layout_1.csv",
 ]
 
 class MultiSeedTabularEnv:

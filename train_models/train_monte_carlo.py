@@ -97,7 +97,7 @@ class MonteCarlo:
                     f"avg_return(last200)={recent_returns:.2f} | success={recent_success:.1f}%"
                 )
 
-        save_path = "trained_models/MonteCarlo.npz"
+        save_path = ROOT_DIR / "trained_models" / "MonteCarlo.npz"
 
         states = list(Q.keys())
         q_values = np.array([Q[s] for s in states], dtype=object)

@@ -10,7 +10,7 @@ if str(ROOT_DIR) not in sys.path:
 from multi_seed_env import MultiSeedTabularEnv
 
 
-MODEL_PATH = "trained_models/SARSA.npz"
+MODEL_PATH = ROOT_DIR / "trained_models" / "SARSA.npz"
 
 
 def load_q_table(path: str):
@@ -24,7 +24,7 @@ def load_q_table(path: str):
     return Q
 
 
-def run_learned_model(Q, episodes: int = 5, sleep_time: float = 0.15):
+def run_learned_model(Q, episodes: int = 5):
     env = MultiSeedTabularEnv(render_game=True)
 
     for ep in range(episodes):
@@ -51,4 +51,4 @@ def run_learned_model(Q, episodes: int = 5, sleep_time: float = 0.15):
 if __name__ == "__main__":
     Q = load_q_table(MODEL_PATH)
     print(f"Loaded model with {len(Q)} states")
-    run_learned_model(Q, episodes=5, sleep_time=0.15)
+    run_learned_model(Q, episodes=5)

@@ -15,7 +15,7 @@ if str(ROOT_DIR) not in sys.path:
 from random_maze_layout import MazeLayout
 
 def make_env(render_game: bool = False):
-    return MazeLayout("layouts/random/simpler_maze_layout.csv", render_game=render_game)
+    return MazeLayout(ROOT_DIR / "layouts" / "random" / "simpler_maze_layout.csv", render_game=render_game)
 
 def train_dqn(total_timesteps: int = 500_000):
     def make_monitored_env():
@@ -40,7 +40,7 @@ def train_dqn(total_timesteps: int = 500_000):
     )
 
     model.learn(total_timesteps=total_timesteps)
-    save_path = "trained_models/dqn_model"
+    save_path = ROOT_DIR / "trained_models" / "dqn_model"
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
     model.save(save_path)
 

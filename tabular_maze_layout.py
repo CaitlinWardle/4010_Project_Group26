@@ -23,6 +23,7 @@ class TabularMazeLayout(gym.Env):
         self.grid = self.load_maze(csv_path)
         self.height = len(self.grid)
         self.width = len(self.grid[0])
+        self.outcome = None
 
         # window
         self.panel_width = 200
@@ -38,7 +39,7 @@ class TabularMazeLayout(gym.Env):
         self.goal_pos = None
         self.pirate_pos = None
 
-        # parse grid
+        # parse csv
         for y, row in enumerate(self.grid):
             for x, cell in enumerate(row):
 
@@ -71,7 +72,6 @@ class TabularMazeLayout(gym.Env):
         self.step_penalty = -0.01
         self.step_count = 0
         self.total_reward = 0.0
-        self.outcome = None
 
         # action space
         self.action_space = gym.spaces.Discrete(4)
@@ -114,28 +114,38 @@ class TabularMazeLayout(gym.Env):
     def _direction_bucket(self, dx, dy):
         # 0=N,1=NE,2=E,3=SE,4=S,5=SW,6=W,7=NW,8=HERE
 
-        dx, dy = int(dx), int(dy)
+        dx = int(dx)
+        dy = int(dy)
         if dx == 0 and dy == 0:
             return 8
 
         sx = self._sign(dx)
         sy = self._sign(dy)
-
-        table = {
-            (0,-1):0, (1,-1):1, (1,0):2, (1,1):3,
-            (0, 1):4, (-1,1):5, (-1,0):6, (-1,-1):7
+        mapping = {
+            (0, -1): 0,
+            (1, -1): 1,
+            (1,  0): 2,
+            (1,  1): 3,
+            (0,  1): 4,
+            (-1, 1): 5,
+            (-1, 0): 6,
+            (-1,-1): 7,
         }
-        return table[(sx, sy)]
+        return mapping.get((sx, sy), 8)
 
     def _distance_bucket(self, d):
-        if d <= 1: return 0
-        if d <= 3: return 1
-        if d <= 6: return 2
+        if d <= 1:
+            return 0
+        elif d <= 3:
+            return 1
+        elif d <= 6:
+            return 2
         return 3
 
     def _raycast_distance(self, ax, ay, dx, dy):
         steps = 0
         x, y = ax, ay
+
         for _ in range(self.max_ray):
             x += dx
             y += dy
@@ -144,6 +154,7 @@ class TabularMazeLayout(gym.Env):
                 (x, y) in self.walls):
                 return steps
             steps += 1
+
         return steps
 
     def _nearest_treasure(self, ax, ay):
@@ -160,10 +171,8 @@ class TabularMazeLayout(gym.Env):
 
         ax = int(self.agent_pos[0])
         ay = int(self.agent_pos[1])
-
         px = int(self.pirate_pos[0])
         py = int(self.pirate_pos[1])
-
         gx = int(self.goal_pos[0])
         gy = int(self.goal_pos[1])
 
@@ -179,8 +188,11 @@ class TabularMazeLayout(gym.Env):
             treasure_dir = self._direction_bucket(tx - ax, ty - ay)
 
         # distance buckets
-        goal_dist_bucket   = self._distance_bucket(abs(gx-ax)+abs(gy-ay))
-        pirate_dist_bucket = self._distance_bucket(abs(px-ax)+abs(py-ay))
+        goal_dist = abs(gx - ax) + abs(gy - ay)
+        pirate_dist = abs(px - ax) + abs(py - ay)
+
+        goal_dist_bucket = self._distance_bucket(goal_dist)
+        pirate_dist_bucket = self._distance_bucket(pirate_dist)
 
         # raycasts
         up    = self._raycast_distance(ax, ay, 0,-1)
@@ -423,7 +435,7 @@ class TabularMazeLayout(gym.Env):
         pygame.display.update()
         self.clock.tick(10)
 
-    # distance
+    #manhattan heuristic for A* search
     def _manhattan(self, a, b):
         return abs(a[0]-b[0]) + abs(a[1]-b[1])
 

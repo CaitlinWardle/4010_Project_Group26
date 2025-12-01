@@ -317,17 +317,19 @@ class MazeLayout(gym.Env):
 
         return self._get_obs(), reward, terminated, truncated, info
 
+    #manhattan heuristic for A* search
     def _manhattan(self, a, b):
         return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
+    # a*
     def _a_star(self, start, goal):
         start = (int(start[0]), int(start[1]))
         goal = (int(goal[0]), int(goal[1]))
+
         if start == goal:
             return [start]
 
-        open_set = []
-        heapq.heappush(open_set, (0, start))
+        open_set = [(0, start)]
         came_from = {}
         g_score = {start: 0}
 
@@ -340,35 +342,29 @@ class MazeLayout(gym.Env):
                     path.append(current)
                 return path[::-1]
 
-            for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
-                n = (current[0] + dx, current[1] + dy)
-                if (0 <= n[0] < self.width and
-                    0 <= n[1] < self.height and
-                    n not in self.walls):
+            for dx, dy in [(1,0),(-1,0),(0,1),(0,-1)]:
+                nxt = (current[0]+dx, current[1]+dy)
 
-                    tg = g_score[current] + 1
-                    if tg < g_score.get(n, float("inf")):
-                        came_from[n] = current
-                        g_score[n] = tg
-                        f = tg + self._manhattan(n, goal)
-                        heapq.heappush(open_set, (f, n))
+                if (0 <= nxt[0] < self.width and
+                    0 <= nxt[1] < self.height and
+                    nxt not in self.walls):
+
+                    tentative = g_score[current] + 1
+
+                    if tentative < g_score.get(nxt, float("inf")):
+                        came_from[nxt] = current
+                        g_score[nxt] = tentative
+                        f = tentative + self._manhattan(nxt, goal)
+                        heapq.heappush(open_set, (f, nxt))
+
         return None
 
     def _move_pirate(self):
-        ox, oy = int(self.pirate_pos[0]), int(self.pirate_pos[1])
-        if self.grid[oy][ox] == "P":
-            self.grid[oy][ox] = " "
-
         path = self._a_star(self.pirate_pos, self.agent_pos)
-        if not path or len(path) < 2:
-            return
-
-        if random.random() < 0.55:
-            nx, ny = path[1]
-            self.pirate_pos = np.array([nx + 0.5, ny + 0.5], dtype=np.float32)
-
-        nx, ny = int(self.pirate_pos[0]), int(self.pirate_pos[1])
-        self.grid[ny][nx] = "P"
+        if path and len(path) > 1:
+            if random.random() < 0.4:
+                step = path[1]
+                self.pirate_pos = np.array([step[0]+0.5, step[1]+0.5])
 
 
 def keyboard_demo(csv_path, episodes):

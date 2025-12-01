@@ -12,7 +12,6 @@ class TabularMazeLayout(gym.Env):
 
     def __init__(self, csv_path, render_game=False):
         super().__init__()
-
         # pygame stuff
         self.render_game = render_game
         if self.render_game:
@@ -55,11 +54,9 @@ class TabularMazeLayout(gym.Env):
         self.max_ray = 4
 
         # reward tracking
+        self.step_penalty = -0.01
         self.step_count = 0
         self.total_reward = 0.0
-
-        # rewards
-        self.step_penalty = -0.01
 
         # action space
         self.action_space = gym.spaces.Discrete(4)
@@ -171,6 +168,7 @@ class TabularMazeLayout(gym.Env):
         gx = int(self.goal_pos[0])
         gy = int(self.goal_pos[1])
 
+        # direction buckets
         goal_dir = self._direction_bucket(gx - ax, gy - ay)
         pirate_dir = self._direction_bucket(px - ax, py - ay)
 
@@ -181,12 +179,14 @@ class TabularMazeLayout(gym.Env):
             tx, ty = nearest
             treasure_dir = self._direction_bucket(tx - ax, ty - ay)
 
+        # distance buckets
         goal_dist = abs(gx - ax) + abs(gy - ay)
         pirate_dist = abs(px - ax) + abs(py - ay)
 
         goal_dist_bucket = self._distance_bucket(goal_dist)
         pirate_dist_bucket = self._distance_bucket(pirate_dist)
 
+        # raycasts
         dist_up = self._raycast_distance(ax, ay, 0, -1)
         dist_down = self._raycast_distance(ax, ay, 0, 1)
         dist_left = self._raycast_distance(ax, ay, -1, 0)
@@ -215,43 +215,61 @@ class TabularMazeLayout(gym.Env):
         pygame.event.pump()
         self.window.fill((71, 52, 4))
 
-        for wall in self.walls:
+        # walls
+        for (x, y) in self.walls:
             pygame.draw.rect(
                 self.window, (173, 128, 21),
-                pygame.Rect(wall[0]*self.cell_size,
-                            wall[1]*self.cell_size,
+                pygame.Rect(x*self.cell_size, y*self.cell_size,
                             self.cell_size, self.cell_size)
             )
 
+        # treasures
         for (x, y) in self.treasures.keys():
             pygame.draw.circle(
                 self.window, (255, 215, 0),
-                (int((x+0.5)*self.cell_size), int((y+0.5)*self.cell_size)),
-                self.cell_size//4,
+                (int((x+0.5)*self.cell_size),
+                 int((y+0.5)*self.cell_size)),
+                self.cell_size//4
             )
 
+        # goal
         pygame.draw.circle(
             self.window, (66, 212, 70),
             (int(self.goal_pos[0]*self.cell_size),
              int(self.goal_pos[1]*self.cell_size)),
-            self.cell_size//3,
+            self.cell_size//3
         )
 
+        # agent
         pygame.draw.circle(
             self.window, (179, 43, 16),
             (int(self.agent_pos[0]*self.cell_size),
              int(self.agent_pos[1]*self.cell_size)),
-            self.cell_size//3,
+            self.cell_size//3
         )
 
+        # pirate
         pygame.draw.circle(
             self.window, (20, 60, 200),
             (int(self.pirate_pos[0]*self.cell_size),
              int(self.pirate_pos[1]*self.cell_size)),
-            self.cell_size//3,
+            self.cell_size//3
         )
 
-        # side panel showing tabular observation features
+        if self.outcome in ("win", "lose"):
+            color = (0, 255, 0) if self.outcome == "win" else (255, 0, 0)
+            msg = "You WON!" if self.outcome == "win" else "You Died"
+            overlay = pygame.Surface(self.window.get_size())
+            overlay.set_alpha(180)
+            overlay.fill(color)
+            self.window.blit(overlay, (0, 0))
+            font = pygame.font.SysFont("Ariel", 72, bold=True)
+            ts = font.render(msg, True, (255, 255, 255))
+            tr = ts.get_rect(center=(self.window.get_width() // 2,
+                                     self.window.get_height() // 2))
+            self.window.blit(ts, tr)
+
+        # side panel for tabular observation visualization
         panel_x = self.width * self.cell_size
         panel_rect = pygame.Rect(panel_x, 0, self.panel_width, self.window.get_height())
         pygame.draw.rect(self.window, (18, 18, 18), panel_rect)
@@ -299,10 +317,11 @@ class TabularMazeLayout(gym.Env):
 
             return base_y + 3 * (size + gap) + 6
 
+        # unpack observation
         (goal_dir, goal_dist,
          pirate_dir, pirate_dist,
          treasure_dir,
-         dist_up, dist_down, dist_left, dist_right) = obs.tolist()[:9]
+         dist_up, dist_down, dist_left, dist_right) = obs.tolist()
 
         y = 16
         y = draw_compass("Goal Dir", goal_dir, y)
@@ -313,7 +332,6 @@ class TabularMazeLayout(gym.Env):
 
         y = draw_compass("Treasure Dir", treasure_dir, y + 4)
 
-        # ray distances
         ray_title = font.render("Ray Distances", True, (200, 200, 200))
         self.window.blit(ray_title, (panel_x + 12, y + 6))
         y += 26
@@ -413,7 +431,7 @@ class TabularMazeLayout(gym.Env):
             "treasures_collected": len(self._init_treasures) - len(self.treasures),
         }
 
-    # distance
+    #manhattan heuristic for A* search
     def _manhattan(self, a, b):
         return abs(a[0]-b[0]) + abs(a[1]-b[1])
 

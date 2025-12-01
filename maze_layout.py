@@ -316,30 +316,24 @@ class MazeLayout(gym.Env):
 
         return self._get_obs(), reward, terminated, truncated, info
     
-    #manhattan heauristic for A* search
+    #manhattan heuristic for A* search
     def _manhattan(self, a, b):
         return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
-    #a star search for finding shortest path between agent and pirate
+    # a*
     def _a_star(self, start, goal):
-        #convert from float positions to integer grid coords
         start = (int(start[0]), int(start[1]))
         goal = (int(goal[0]), int(goal[1]))
 
-        #if already at goal return path
         if start == goal:
             return [start]
 
-        open_set = []
-        heapq.heappush(open_set, (0, start))
+        open_set = [(0, start)]
         came_from = {}
         g_score = {start: 0}
 
         while open_set:
-            #pop node with lowest frontier
             _, current = heapq.heappop(open_set)
-
-            #if reached goal reconstruct path
             if current == goal:
                 path = [current]
                 while current in came_from:
@@ -347,31 +341,27 @@ class MazeLayout(gym.Env):
                     path.append(current)
                 return path[::-1]
 
-            #check all 4 actions 
             for dx, dy in [(1,0),(-1,0),(0,1),(0,-1)]:
-                neighbor = (current[0] + dx, current[1] + dy)
+                nxt = (current[0]+dx, current[1]+dy)
 
-                #skip if out of bounds or wall
-                if (0 <= neighbor[0] < self.width and
-                    0 <= neighbor[1] < self.height and
-                    neighbor not in self.walls):
+                if (0 <= nxt[0] < self.width and
+                    0 <= nxt[1] < self.height and
+                    nxt not in self.walls):
 
-                    tentative_g = g_score[current] + 1
+                    tentative = g_score[current] + 1
 
-                    if tentative_g < g_score.get(neighbor, float("inf")):
-                        came_from[neighbor] = current
-                        g_score[neighbor] = tentative_g
-                        f = tentative_g + self._manhattan(neighbor, goal)
-                        heapq.heappush(open_set, (f, neighbor))
+                    if tentative < g_score.get(nxt, float("inf")):
+                        came_from[nxt] = current
+                        g_score[nxt] = tentative
+                        f = tentative + self._manhattan(nxt, goal)
+                        heapq.heappush(open_set, (f, nxt))
 
-        return None  # no path
+        return None
 
     def _move_pirate(self):
         path = self._a_star(self.pirate_pos, self.agent_pos)
-        if not path or len(path) < 2:
-            return
-
-        if random.random() < 0.55:
-            self.pirate_pos = np.array([path[1][0] + 0.5,
-                                        path[1][1] + 0.5], dtype=np.float32)
+        if path and len(path) > 1:
+            if random.random() < 0.4:
+                step = path[1]
+                self.pirate_pos = np.array([step[0]+0.5, step[1]+0.5])
 
